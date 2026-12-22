@@ -20,6 +20,7 @@ declare module "@notes/studio" {
     erase(seconds?: number, easing?: Easing): Animation;
     fadeIn(seconds?: number, easing?: Easing): Animation;
     fadeOut(seconds?: number, easing?: Easing): Animation;
+    fadeTo(opacity: number, seconds?: number, easing?: Easing): Animation;
     moveTo(to: Point, seconds?: number, easing?: Easing): Animation;
     scaleTo(to: number, seconds?: number, easing?: Easing): Animation;
     rotateTo(degrees: number, seconds?: number, easing?: Easing): Animation;
@@ -79,6 +80,8 @@ declare module "@notes/studio" {
   export function highlight(target: NodeHandle, options?: MarkOptions): NodeHandle;
   /** A box, ring or underline that fits around an object or some of its words. */
   export function around(target: NodeHandle, shape: "box" | "circle" | "underline", options?: MarkOptions & { padding?: number }): NodeHandle;
+  /** Several separate pen lines drawn as one object. */
+  export function strokes(list: Point[][], options?: ShapeOptions): NodeHandle;
   /** Straight edges from point to point, closed. */
   export function polygon(points: Point[], options?: ShapeOptions): NodeHandle;
   /** Pencil shading across a box. */
@@ -120,13 +123,206 @@ declare module "@notes/components" {
     exit(seconds?: number): Animation;
   };
 
-  export function sectionTitle(props: Common & { text: string; note?: string; underline?: boolean }): Component<{ heading: NodeHandle; underline: NodeHandle[]; note: NodeHandle | null }>;
-  export function callout(props: Common & { title: string; text: string; width?: number }): Component<{ title: NodeHandle; text: NodeHandle }>;
-  export function stepList(props: Common & { steps: (string | { text: string; detail?: string })[]; width?: number }): Component<{ steps: NodeHandle[] }>;
-  export function barChart(
-    props: Common & { data: { label: string; value: number }[]; unit?: string; highlight?: number; horizontal?: boolean; title?: string; max?: number },
-  ): Component<{ title: NodeHandle | null; axis: NodeHandle; bars: NodeHandle[] }>;
-  export function tetraCentre(
-    props: Common & { top: string; left: string; back: string; front: string; mirrored?: boolean; tint?: boolean; caption?: string },
-  ): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }>;
+  export type Species = string | { formula: string; name?: string };
+  export type Bond = [number, number] | [number, number, 1 | 2 | "wedge" | "hash"];
+  export interface TetraGroups { top: string; left: string; back: string; front: string }
+  export interface CompareSide { title: string; points?: string[]; verdict?: string; yes?: boolean }
+
+  export function sectionTitle(props: Common & {  
+    text: string;
+    note?: string;
+    underline?: boolean;
+  }): Component<{ heading: NodeHandle; underline: NodeHandle[]; note: NodeHandle | null }>;
+  export function keyNumber(props: Common & {  
+    value: string;
+    label: string;
+    note?: string;
+  }): Component<{ value: NodeHandle; label: NodeHandle; note: NodeHandle | null }>;
+  export function callout(props: Common & {  
+    title: string;
+    text: string;
+    /** Wrap the text to this width. */
+    width?: number;
+  }): Component<{ title: NodeHandle; text: NodeHandle }>;
+  export function highlightText(props: Common & {  
+    /** Wrap the words to mark in ==two equals signs==. */
+    text: string;
+    width?: number;
+  }): Component<{ text: NodeHandle }>;
+  export function divider(props?: Common & {  
+    label?: string;
+    width?: number;
+  }): Component<{ lines: NodeHandle[]; label: NodeHandle | null }>;
+  export function labelArrow(props: Common & {  
+    text: string;
+    /** Which way the arrow points. */
+    direction?: "left" | "right";
+  }): Component<{ arrow: NodeHandle; text: NodeHandle }>;
+  export function stepList(props: Common & {  
+    steps: (string | { text: string; detail?: string })[];
+    width?: number;
+  }): Component<{ steps: NodeHandle[] }>;
+  export function definitionList(props: Common & {  
+    items: { term: string; meaning: string }[];
+    width?: number;
+  }): Component<{ items: NodeHandle[] }>;
+  export function bulletList(props: Common & {  
+    items: string[];
+    columns?: number;
+    width?: number;
+  }): Component<{ items: NodeHandle[] }>;
+  export function checklist(props: Common & {  
+    items: { text: string; done?: boolean }[];
+    width?: number;
+  }): Component<{ items: NodeHandle[] }>;
+  export function compare(props: Common & {  
+    left: CompareSide;
+    right: CompareSide;
+    /** Width of each side. */
+    width?: number;
+  }): Component<{ left: NodeHandle; right: NodeHandle; divider: NodeHandle }>;
+  export function dataTable(props: Common & {  
+    columns: string[];
+    rows: (string | number)[][];
+    /** Index of a row to tint. */
+    highlight?: number;
+    caption?: string;
+  }): Component<{ grid: NodeHandle[]; rows: NodeHandle[]; caption: NodeHandle | null }>;
+  export function progressBar(props: Common & {  
+    value: number;
+    max?: number;
+    label?: string;
+    /** Shown instead of the percentage. */
+    text?: string;
+  }): Component<{ label: NodeHandle; reading: NodeHandle; outline: NodeHandle; fill: NodeHandle[] }>;
+  export function progressRing(props: Common & {  
+    value: number;
+    max?: number;
+    label?: string;
+    text?: string;
+  }): Component<{ rings: NodeHandle[]; band: NodeHandle[]; reading: NodeHandle; label: NodeHandle | null }>;
+  export function stepTracker(props: Common & {  
+    steps: string[];
+    /** Index of the step being done now. */
+    current?: number;
+    width?: number;
+  }): Component<{ steps: NodeHandle[]; links: NodeHandle[] }>;
+  export function rating(props: Common & {  
+    value: number;
+    max?: number;
+    label?: string;
+  }): Component<{ label: NodeHandle; marks: NodeHandle[]; reading: NodeHandle }>;
+  export function statusTag(props?: Common & {  
+    kind?: "done" | "doing" | "todo";
+    text?: string;
+  }): Component<{ mark: NodeHandle[]; text: NodeHandle }>;
+  export function barChart(props: Common & {  
+    data: { label: string; value: number }[];
+    unit?: string;
+    /** Index of the bar to pick out with shading. */
+    highlight?: number;
+    horizontal?: boolean;
+    title?: string;
+    max?: number;
+  }): Component<{ title: NodeHandle | null; axis: NodeHandle; bars: NodeHandle[] }>;
+  export function dotStack(props: Common & {  
+    /** Values are whole numbers of dots. */
+    data: { label: string; value: number }[];
+    axis?: string;
+  }): Component<{ stacks: NodeHandle[]; base: NodeHandle }>;
+  export function lineChart(props: Common & {  
+    series: { name?: string; points: [number, number][] }[];
+    xTicks?: number[];
+    yTicks?: number[];
+    xLabel?: string;
+    yLabel?: string;
+    /** Top of the y axis, which starts at 0. */
+    max?: number;
+  }): Component<{ axes: NodeHandle; series: NodeHandle[] }>;
+  export function pieChart(props: Common & {  
+    data: { label: string; value: number }[];
+  }): Component<{ outline: NodeHandle; slices: NodeHandle[] }>;
+  export function splitBar(props: Common & {  
+    parts: { label: string; value: number }[];
+    width?: number;
+  }): Component<{ outline: NodeHandle; segments: NodeHandle[] }>;
+  export function numberLine(props: Common & {  
+    min: number;
+    max: number;
+    step?: number;
+    markers?: { at: number; label: string }[];
+    /** A stretch of the line to tint. */
+    range?: [number, number];
+    width?: number;
+  }): Component<{ axis: NodeHandle; markers: NodeHandle[]; range: NodeHandle | null }>;
+  export function timeline(props: Common & {  
+    items: { when: string; text: string }[];
+    width?: number;
+  }): Component<{ line: NodeHandle; items: NodeHandle[] }>;
+  export function flowSteps(props: Common & {  
+    items: string[];
+    /** Boxes move to a new row past this width. */
+    width?: number;
+  }): Component<{ boxes: NodeHandle[]; arrows: NodeHandle[] }>;
+  export function cycle(props: Common & {  
+    items: string[];
+    centre?: string;
+  }): Component<{ items: NodeHandle[]; arrows: NodeHandle[]; centre: NodeHandle | null }>;
+  export function equation(props: Common & {  
+    /** What stands before the equals sign. */
+    left?: string;
+    top: string;
+    bottom: string;
+    times?: string;
+    result?: string;
+  }): Component<{ left: NodeHandle | null; top: NodeHandle; bar: NodeHandle; bottom: NodeHandle; times: NodeHandle | null; result: NodeHandle | null }>;
+  export function reaction(props: Common & {  
+    from: Species[];
+    to: Species[];
+    above?: string;
+    below?: string;
+  }): Component<{ from: NodeHandle[]; arrow: NodeHandle; to: NodeHandle[] }>;
+  export function tetraCentre(props: Common & TetraGroups & {  
+    mirrored?: boolean;
+    /** A tinted disc behind the carbon. */
+    tint?: boolean;
+    caption?: string;
+  }): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }>;
+  export function mirrorPair(props: Common & TetraGroups & {  
+    leftLabel?: string;
+    rightLabel?: string;
+  }): Component<{ left: NodeHandle; mirror: NodeHandle; right: NodeHandle }>;
+  export function skeletalFormula(props: Common & {  
+    /** Atom positions, in bond lengths. */
+    atoms: [number, number][];
+    bonds: Bond[];
+    /** Text at an atom, by its index: { 3: "OH" }. */
+    labels?: Record<number, string>;
+    /** Indices of atoms to put a tinted disc behind. */
+    tint?: number[];
+    name?: string;
+    /** Length of one bond, in the 20 px design. */
+    scale?: number;
+  }): Component<{ bonds: NodeHandle[]; labels: NodeHandle[]; name: NodeHandle | null }>;
+  export function flashcard(props: Common & {  
+    front: string;
+    back: string;
+    width?: number;
+  }): Component<{ card: NodeHandle; front: NodeHandle; back: NodeHandle }> & {  
+    /** Swaps the question for the answer. */
+    turn(seconds?: number): Animation;
+  };
+  export function quiz(props: Common & {  
+    question: string;
+    options: string[];
+    /** Index of the right option. */
+    answer: number;
+    why?: string;
+    width?: number;
+  }): Component<{ question: NodeHandle; options: NodeHandle[]; mark: NodeHandle; why: NodeHandle | null }> & {  
+    /** Marks the right answer, then says why. */
+    reveal(seconds?: number): Animation;
+  };
+
+  export const library: { name: string; title: string; category: string; about: string; example: string; then?: string }[];
 }

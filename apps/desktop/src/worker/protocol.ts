@@ -1,6 +1,6 @@
 import type { Movie } from "@notes/engine";
 
-export interface BuildRequest { id: number; source: string }
+export interface BuildRequest { id: number; source: string; modules: Record<string, string> }
 
 export type BuildReply =
   | { type: "ready" }

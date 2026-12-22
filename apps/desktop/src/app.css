@@ -56,3 +56,10 @@
 .export-setup { display: grid; gap: 12px; justify-items: start; min-width: 340px; }
 .export-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .export-progress { display: block; width: 340px; height: 14px; accent-color: var(--ink); }
+.editor-page.with-library { grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr) 300px; }
+.library { overflow: auto; min-height: 0; padding: 0 6px 8px; }
+.library h3 { margin: 10px 0 4px; font-weight: 400; }
+.library .nk-asset { width: 100%; margin-bottom: 6px; }
+.library .nk-asset-art { height: 140px; }
+.library-still { display: block; width: 260px; max-width: 100%; height: auto; max-height: 140px; }
+.preview-aids .aid-picked rect { stroke-width: 2; stroke-dasharray: 7 5; }

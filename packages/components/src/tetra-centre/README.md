@@ -3,7 +3,7 @@
 A carbon with two flat bonds, one wedge and one dashed bond.
 
 ```ts
-const c = s.add(tetraCentre({ top: "OH", left: "CH~3~", back: "H", front: "C~2~H~5~", at: [700, 300] }));
+const c = s.add(tetraCentre({ top: "OH", left: "CH~3~", back: "H", front: "C~2~H~5~" , at: [160, 160] }));
 yield* c.enter();
 ```
 

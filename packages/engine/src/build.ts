@@ -133,6 +133,9 @@ export class NodeHandle {
   fadeOut(seconds = 0.5, easing: Easing = "smooth") {
     return this.tween("fade out", seconds, [{ prop: "opacity", from: null, to: 0, easing }]);
   }
+  fadeTo(opacity: number, seconds = 0.5, easing: Easing = "smooth") {
+    return this.tween("fade", seconds, [{ prop: "opacity", from: null, to: opacity, easing }]);
+  }
   moveTo(to: Point, seconds = 1, easing: Easing = "smooth") {
     return this.tween("move", seconds, [{ prop: "x", from: null, to: to[0], easing }, { prop: "y", from: null, to: to[1], easing }]);
   }
@@ -362,7 +365,7 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
     {
       kind: "text", content: `${family} ${size} ${value}`, name: defaults.name,
       bounds: { x: 0, y: 0, w: boxWidth, h: ranges.length * lineHeight },
-      text: { family, weight, size, value, glyphs, lines: laid, marks },
+      text: { family, weight, size, value, glyphs, lines: laid, marks, lineHeight: lineHeight / size, width: options.width, align: options.align },
     },
     options,
   );

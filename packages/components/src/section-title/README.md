@@ -3,7 +3,7 @@
 A tall capital heading with a hand-drawn underline.
 
 ```ts
-const c = s.add(sectionTitle({ text: "Mirror molecules", note: "Chirality", at: [160, 100] }));
+const c = s.add(sectionTitle({ text: "Mirror molecules", note: "Chirality" , at: [160, 160] }));
 yield* c.enter();
 ```
 

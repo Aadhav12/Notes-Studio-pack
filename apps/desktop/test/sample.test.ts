@@ -28,7 +28,7 @@ describe("the script types and the sample", () => {
     const [studioTypes, componentTypes] = types.split('declare module "@notes/components"') as [string, string];
     const declaredIn = (part: string) => [...part.matchAll(/export function (\w+)/g)].map((m) => m[1]).sort();
     const declared = declaredIn(studioTypes);
-    expect(declaredIn(componentTypes)).toEqual(Object.keys(components).sort());
+    expect(declaredIn(componentTypes)).toEqual(Object.keys(components).filter((k) => k !== "library").sort());
     const real = Object.keys(studio).filter((k) => k !== "stage").sort();
     expect(declared).toEqual(real);
   });

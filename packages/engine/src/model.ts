@@ -42,6 +42,10 @@ export interface TextData {
   glyphs: Glyph[];
   lines: TextLine[];
   marks: TextMark[];
+  /** As asked for, so the same text can be laid out again. */
+  lineHeight: number;
+  width?: number;
+  align?: "left" | "center" | "right";
 }
 
 export interface NodeData {
@@ -65,6 +69,8 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** Not yet drawn until something writes it: the back of a card, say. */
+  hidden?: boolean;
   /** A highlighter swipe: filled left to right, and drawn behind what it marks. */
   swipe?: boolean;
   /** Overrides the video's pen colour. */

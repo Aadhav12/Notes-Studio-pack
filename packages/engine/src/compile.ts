@@ -42,3 +42,17 @@ export function compile(source: string): Compiled {
   }));
   return { code: out.outputText, locs, errors };
 }
+
+/** A saved component: translated without locations, so its objects belong to the line that called it. */
+export function compilePlain(source: string): Compiled {
+  const out = ts.transpileModule(source, {
+    fileName: "component.ts",
+    reportDiagnostics: true,
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: false },
+  });
+  const errors = (out.diagnostics ?? []).map((d) => ({
+    line: d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line + 1 : 1,
+    message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
+  }));
+  return { code: out.outputText, locs: [], errors };
+}

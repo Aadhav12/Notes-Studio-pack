@@ -89,6 +89,12 @@ export const path = (points: Point[], options: ShapeOptions & { closed?: boolean
   return shape("path", `${points.join(" ")} ${!!options.closed}`, options, () => [smooth(points, options.closed)]);
 };
 
+/** Several separate pen lines drawn as one object, in order: dashes, ticks, shading. */
+export const strokes = (list: Point[][], options: ShapeOptions = {}) => {
+  if (!list.length || list.some((s) => s.length < 2)) throw new Error("strokes() needs lines of at least two points");
+  return shape("strokes", list.map((s) => s.join(" ")).join(";"), options, () => list);
+};
+
 /** Straight edges from point to point, closed: a wedge, say, when filled. */
 export const polygon = (points: Point[], options: ShapeOptions = {}) => {
   if (points.length < 3) throw new Error("polygon() needs at least three points");

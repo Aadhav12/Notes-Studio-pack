@@ -5,6 +5,8 @@ import { applyTheme, monaco } from "./monaco.ts";
 export interface EditorHandle {
   setSource(source: string): void;
   goToLine(line: number): void;
+  /** Puts in new text as one undoable edit, leaving the cursor on `line`. */
+  replace(source: string, line: number): void;
 }
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
   paper: PaperId;
   pen: PenId;
   error: { line: number | null; message: string } | null;
+  /** Saved components, so the editor knows their types. */
+  saved: Record<string, string>;
   onChange(source: string): void;
   onLine(line: number): void;
 }
@@ -28,7 +32,7 @@ function commentDecorations(model: monaco.editor.ITextModel): monaco.editor.IMod
   );
 }
 
-export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial, paper, pen, error, onChange, onLine }, ref) {
+export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial, paper, pen, error, saved, onChange, onLine }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>(null);
   const callbacks = useRef({ onChange, onLine });
@@ -73,6 +77,11 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial,
   useEffect(() => applyTheme(paper, pen), [paper, pen]);
 
   useEffect(() => {
+    const libs = Object.entries(saved).map(([name, source]) => monaco.typescript.typescriptDefaults.addExtraLib(source, `file:///components/${name}.ts`));
+    return () => libs.forEach((lib) => lib.dispose());
+  }, [saved]);
+
+  useEffect(() => {
     const model = editor.current!.getModel()!;
     const line = Math.min(error?.line ?? 1, model.getLineCount());
     monaco.editor.setModelMarkers(model, "scene", error ? [{ severity: monaco.MarkerSeverity.Error, message: error.message, startLineNumber: line, endLineNumber: line, startColumn: 1, endColumn: model.getLineMaxColumn(line) }] : []);
@@ -80,6 +89,14 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial,
 
   useImperativeHandle(ref, () => ({
     setSource: (source) => editor.current!.setValue(source),
+    replace(source, line) {
+      const view = editor.current!, model = view.getModel()!;
+      view.executeEdits("library", [{ range: model.getFullModelRange(), text: source }]);
+      view.pushUndoStop();
+      view.setPosition({ lineNumber: line, column: model.getLineMaxColumn(line) }, "jump");
+      view.revealLineInCenterIfOutsideViewport(line);
+      callbacks.current.onLine(line);
+    },
     goToLine(line) {
       const view = editor.current!;
       view.setPosition({ lineNumber: line, column: view.getModel()!.getLineFirstNonWhitespaceColumn(line) || 1 }, "jump");

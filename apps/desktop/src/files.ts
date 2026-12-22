@@ -24,3 +24,11 @@ export async function saveScript(source: string, path: string | null): Promise<s
   if (target) await invoke("write_script", { path: target, contents: source });
   return target;
 }
+
+/** The components saved in the folder next to a script, by name. */
+export async function readComponents(script: string): Promise<Record<string, string>> {
+  return Object.fromEntries(await invoke<[string, string][]>("read_components", { script }));
+}
+
+export const writeComponent = (script: string, name: string, source: string) =>
+  invoke<void>("write_component", { script, name, source });

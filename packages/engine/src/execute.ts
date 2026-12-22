@@ -24,21 +24,36 @@ const date = new Proxy(Date, {
   get: (target, key) => (key === "now" ? blocked("Date.now()", "Use s.time for the time in the video.") : Reflect.get(target, key)),
 });
 
-/** `libraries` are further modules a script may import, such as the components. */
-export function execute(module: ScriptModule, locs: Loc[], fonts: FontLibrary, libraries: Record<string, unknown> = {}): Movie {
+/**
+ * `libraries` are further modules a script may import, such as the components. `saved` are the
+ * components kept next to the script, by name, imported as "./components/name".
+ */
+export function execute(
+  module: ScriptModule, locs: Loc[], fonts: FontLibrary,
+  libraries: Record<string, unknown> = {}, saved: Record<string, ScriptModule> = {},
+): Movie {
   const b = new Build(fonts, locs);
   setBuild(b);
   try {
     const exports: Record<string, unknown> = {};
-    module(
-      (name) => {
-        if (name === "@notes/studio") return studio;
-        if (Object.hasOwn(libraries, name)) return libraries[name];
-        const allowed = ["@notes/studio", ...Object.keys(libraries)].map((n) => `"${n}"`).join(" and ");
-        throw new Error(`Scripts can only import ${allowed}, not "${name}"`);
-      },
-      exports, math, date, at,
-    );
+    const loaded = new Map<string, Record<string, unknown>>();
+    const require = (name: string): unknown => {
+      if (name === "@notes/studio") return studio;
+      if (Object.hasOwn(libraries, name)) return libraries[name];
+      // A saved component is run the first time something asks for it, under the same rules.
+      const local = /^\.\/(?:components\/)?(\w+)(?:\.ts)?$/.exec(name)?.[1];
+      if (local && Object.hasOwn(saved, local)) {
+        let found = loaded.get(local);
+        if (!found) {
+          loaded.set(local, (found = {}));
+          saved[local]!(require, found, math, date, at);
+        }
+        return found;
+      }
+      const allowed = ["@notes/studio", ...Object.keys(libraries), ...Object.keys(saved).map((n) => `./components/${n}`)];
+      throw new Error(`Scripts can only import ${allowed.map((n) => `"${n}"`).join(" and ")}, not "${name}"`);
+    };
+    module(require, exports, math, date, at);
     const definition = exports.default as studio.SceneDefinition | undefined;
     if (!definition?.body) throw new Error('A script needs "export default scene(name, function* (s) { ... })"');
     b.beats = definition.options.beats ?? {};
@@ -84,5 +99,5 @@ function finish(b: Build, name: string, end: number): Movie {
 }
 
 export function baseValue(node: Movie["nodes"][string], prop: Entry["prop"]): number {
-  return prop === "progress" ? 1 : node[prop];
+  return prop === "progress" ? (node.hidden ? 0 : 1) : node[prop];
 }

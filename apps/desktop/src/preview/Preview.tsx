@@ -13,13 +13,15 @@ interface Props {
   time: number;
   look: Look;
   aids: Aids;
-  onPick(node: NodeData): void;
+  /** Ids picked with shift-click, to save as a component. */
+  selected: string[];
+  onPick(node: NodeData, adding: boolean): void;
   onDrawn(): void;
 }
 
 const MARGIN_X = spacing["space-4"], MARGIN_Y = SCENE_HEIGHT * 0.05, GRID = 120;
 
-export function Preview({ movie, fonts, time, look, aids, onPick, onDrawn }: Props) {
+export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDrawn }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -74,7 +76,7 @@ export function Preview({ movie, fonts, time, look, aids, onPick, onDrawn }: Pro
           onPointerLeave={() => setHover(null)}
           onPointerDown={(e) => {
             const node = movie && frame ? hitTest(movie, frame, toPoint(e)) : null;
-            if (node) onPick(node);
+            if (node) onPick(node, e.shiftKey);
           }}
         >
           <g className="aid-lines">
@@ -87,6 +89,10 @@ export function Preview({ movie, fonts, time, look, aids, onPick, onDrawn }: Pro
             {aids.margins && <rect x={MARGIN_X} y={MARGIN_Y} width={SCENE_WIDTH - 2 * MARGIN_X} height={SCENE_HEIGHT - 2 * MARGIN_Y} strokeDasharray="8 6" />}
             {aids.centre && <path d={`M${SCENE_WIDTH / 2} 0V${SCENE_HEIGHT}M0 ${SCENE_HEIGHT / 2}H${SCENE_WIDTH}`} strokeDasharray="16 8" />}
           </g>
+          {movie && frame && selected.filter((id) => movie.nodes[id]).map((id) => {
+            const b = sceneBounds(movie, frame, movie.nodes[id]!);
+            return <g key={id} className="aid-picked"><rect x={b.x - 8} y={b.y - 8} width={b.w + 16} height={b.h + 16} /></g>;
+          })}
           {movie && frame && shown.map((node) => {
             const hovered = hover?.node?.id === node.id;
             // Parts of a group are labelled only on hover, so names do not print over each other.

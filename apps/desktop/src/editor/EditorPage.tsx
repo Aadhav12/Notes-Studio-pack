@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { lineForNode, momentForLine, type Movie, type NodeData } from "@notes/engine";
+import * as components from "@notes/components";
+import * as studio from "@notes/engine/studio.ts";
+import { componentSource, lineForNode, momentForLine, sceneBounds, stateAt, topNode, type Movie, type NodeData } from "@notes/engine";
 import type { FontLibrary } from "@notes/strokefont";
-import { Button, Checkbox, Dialog, Divider, Icon, Tooltip } from "@notes/ui";
+import { Button, Checkbox, Dialog, Divider, Icon, TextField, Tooltip } from "@notes/ui";
 import { loadFonts } from "../fonts.ts";
-import { canUseFiles, openScript, saveScript } from "../files.ts";
+import { canUseFiles, openScript, readComponents, saveScript, writeComponent } from "../files.ts";
+import { LibraryPanel } from "../library/LibraryPanel.tsx";
+import { freeSpot, insertComponent, type Insertion } from "../library/insert.ts";
 import { Builder, type BuildResult } from "../worker/builder.ts";
 import { Preview, type Aids } from "../preview/Preview.tsx";
 import { TimelineStrip } from "../timeline/TimelineStrip.tsx";
@@ -12,6 +16,7 @@ import { Editor, type EditorHandle } from "./Editor.tsx";
 import { sample } from "./sample.ts";
 import { ExportDialog } from "../export/ExportDialog.tsx";
 
+const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async".split(" "));
 const DRAFT = "draft";
 const FILE = "file";
 type Edge = "start" | "end";
@@ -49,6 +54,18 @@ export function EditorPage({ settings }: { settings: Settings }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const movieRef = useRef<Movie | null>(null);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [saved, setSaved] = useState<Record<string, string>>({});
+  const [selected, setSelected] = useState<string[]>([]);
+  const [naming, setNaming] = useState<{ name: string; problem: string } | null>(null);
+
+  /** Reads the components next to a script and builds again with them. */
+  const useComponents = useCallback(async (path: string | null) => {
+    const found = path && canUseFiles ? await readComponents(path) : {};
+    builder.current!.modules = found;
+    setSaved(found);
+    builder.current!.build(source.current);
+  }, []);
 
   const remember = (next: OpenFile) => {
     localStorage.setItem(FILE, JSON.stringify(next));
@@ -70,6 +87,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
       setTime(momentForLine(result.movie, line.current, edge.current));
     });
     builder.current.build(source.current);
+    void useComponents(lastFile().path).catch(fail);
     return () => builder.current!.dispose();
   }, []);
 
@@ -106,7 +124,13 @@ export function EditorPage({ settings }: { settings: Settings }) {
     editor.current!.goToLine(next);
   };
 
-  const onPick = (node: NodeData) => {
+  const onPick = (node: NodeData, adding: boolean) => {
+    if (adding) {
+      const id = topNode(movieRef.current!, node.id);
+      setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+      return;
+    }
+    setSelected([]);
     const target = lineForNode(movieRef.current!, node.id);
     if (target !== null) jump(target);
   };
@@ -121,6 +145,8 @@ export function EditorPage({ settings }: { settings: Settings }) {
       remember({ path: opened.path, saved: opened.source });
       editor.current!.setSource(opened.source);
       setDirty(false);
+      setSelected([]);
+      await useComponents(opened.path);
     } catch (e) {
       fail(e);
     }
@@ -132,8 +158,40 @@ export function EditorPage({ settings }: { settings: Settings }) {
       if (!path) return;
       remember({ path, saved: contents });
       setDirty(source.current !== contents);
+      await useComponents(path);
     } catch (e) {
       fail(e);
+    }
+  };
+  const insert = (item: Insertion) => {
+    try {
+      const shown = movieRef.current;
+      const end = shown && stateAt(shown, shown.duration);
+      const taken = shown && end ? shown.roots.map((id) => sceneBounds(shown, end, shown.nodes[id]!)) : [];
+      const next = insertComponent(source.current, line.current, { ...item, at: item.size && freeSpot(taken, item.size) });
+      line.current = next.line;
+      editor.current!.replace(next.source, next.line);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  const picked = movie ? selected.filter((id) => movie.roots.includes(id)) : [];
+  const saveComponent = async () => {
+    const name = naming!.name.trim();
+    const taken = new Set([...Object.keys(studio), ...Object.keys(components), ...Object.keys(saved)].map((n) => n.toLowerCase()));
+    const problem = !/^[a-z][A-Za-z0-9]*$/.test(name) ? "Use letters and digits, starting with a small letter."
+      : taken.has(name.toLowerCase()) ? "That name is already in use."
+      : RESERVED.has(name) ? "TypeScript keeps that word for itself." : "";
+    if (problem) return setNaming({ name, problem });
+    try {
+      await writeComponent(file.path!, name, componentSource(name, movie!, stateAt(movie!, time), picked));
+      setNaming(null);
+      setSelected([]);
+      setShowLibrary(true);
+      await useComponents(file.path);
+    } catch (e) {
+      setNaming({ name, problem: e instanceof Error ? e.message : String(e) });
     }
   };
   const requestOpen = () => (dirty ? setConfirmOpen(true) : void load());
@@ -158,12 +216,19 @@ export function EditorPage({ settings }: { settings: Settings }) {
   const name = file.path ? file.path.split(/[\\/]/).pop() : "Unsaved scene";
 
   return (
-    <main className="editor-page">
+    <main className={`editor-page${showLibrary ? " with-library" : ""}`}>
       <div className="editor-column">
         <div className="toolbar">
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
           <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
+          <Button variant="toggle" aria-pressed={showLibrary} onClick={() => setShowLibrary(!showLibrary)}>Library</Button>
+          {picked.length > 0 && (
+            <Button onClick={() => setNaming({ name: "", problem: "" })} disabled={!canUseFiles || !file.path}>
+              Save {picked.length} as component
+            </Button>
+          )}
+          {picked.length > 0 && !file.path && <span className="nk-small nk-quiet">save the script first</span>}
           <span className="nk-small">{name}{dirty ? " (changed)" : ""}</span>
           {!canUseFiles && (
             <Tooltip text="Opening and saving work in the desktop app. Here your draft is kept in the browser.">
@@ -171,7 +236,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
             </Tooltip>
           )}
         </div>
-        <Editor ref={editor} initial={source.current} paper={settings.paper} pen={settings.pen} error={error} onChange={onChange} onLine={showLine} />
+        <Editor ref={editor} initial={source.current} paper={settings.paper} pen={settings.pen} error={error} saved={saved} onChange={onChange} onLine={showLine} />
         <p className={`status nk-small${error ? " status-error" : " nk-quiet"}`} role="status">
           {error ? `${error.line ? `Line ${error.line}: ` : ""}${error.message}` : (movie?.warnings[0] ?? (speed || "Ready"))}
         </p>
@@ -188,14 +253,20 @@ export function EditorPage({ settings }: { settings: Settings }) {
           <Button variant="toggle" aria-pressed={showStart} onClick={() => setEdge(!showStart)}><Icon name={showStart ? "start" : "end"} />Show line start</Button>
           <span className="nk-small">{time.toFixed(2)} / {(movie?.duration ?? 0).toFixed(2)} s</span>
         </div>
-        <Preview movie={movie} fonts={fonts} time={time} look={settings} aids={aids} onPick={onPick} onDrawn={onDrawn} />
+        <Preview movie={movie} fonts={fonts} time={time} look={settings} aids={aids} selected={picked} onPick={onPick} onDrawn={onDrawn} />
       </div>
+
+      {showLibrary && <LibraryPanel fonts={fonts} look={settings} saved={saved} onInsert={insert} />}
 
       <div className="timeline-row">
         <Divider />
         <TimelineStrip movie={movie} time={time} onSeek={setTime} onPick={(target, end) => { jump(target); setTime(end); }} />
       </div>
 
+      <Dialog open={!!naming} onClose={() => setNaming(null)} title="Save as component" actions={<><Button onClick={() => setNaming(null)}>Cancel</Button><Button variant="primary" onClick={() => void saveComponent()}>Save</Button></>}>
+        <TextField label="Name" value={naming?.name ?? ""} onChange={(name) => setNaming({ name, problem: "" })} />
+        <p className="nk-small">{naming?.problem || "It goes in the components folder next to your script. Text becomes a setting; animations from the script are not kept."}</p>
+      </Dialog>
       <ExportDialog open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Leave this script?" actions={<><Button onClick={() => setConfirmOpen(false)}>Stay</Button><Button variant="primary" onClick={() => void load()}>Open another</Button></>}>
         <p>Your latest changes are not saved to a file.</p>

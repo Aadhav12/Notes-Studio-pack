@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 3 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 4 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -26,11 +26,23 @@ copies into the app from your computer the first time you run or build it; set `
 H.264 stores colour at half resolution, so the edges of thin coloured lines are slightly softer than in the preview.
 A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 
-## Components (Phase 4, in progress)
+## Components
 
-`import { sectionTitle, callout, stepList, barChart, tetraCentre } from "@notes/components";` — each has
-`enter()`, `exit()` and named `parts`, and a README in `packages/components/src`. Text takes `[[colour]]`,
-`==highlight==`, `~subscript~` and `^superscript^`; write a backslash before a mark to show it literally.
+A script imports them from `@notes/components`. There are 33, each with `enter()`, `exit()`, named
+`parts` and a README in `packages/components/src`. Flashcards also have `turn()` and quizzes `reveal()`.
+
+- **Library** (editor toolbar): a still of every component. Clicking one writes it into the scene after
+  the statement the cursor is in, in free space on the page.
+- **Save as component**: shift-click objects in the preview, then save them under a name. The file goes
+  in a `components` folder next to the script, which must be saved first. Text becomes a setting
+  (`text1`, `text2`, ...); loops, variables and animations made in the script are not kept. A shift-click
+  picks a whole component, not one of its parts.
+
+Text takes `[[colour]]`, `==highlight==`, `~subscript~` and `^superscript^`; write a backslash before a
+mark to show it literally.
+
+Simpler than they will be: the equation is one fraction, charts have no automatic ticks, and molecules
+take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector panel is not built.
 
 ## Layout
 

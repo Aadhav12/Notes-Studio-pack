@@ -11,13 +11,15 @@ export class Builder {
   private next: BuildRequest | null = null;
   private timer = 0;
   private id = 0;
+  /** Components saved next to the script, by name. */
+  modules: Record<string, string> = {};
 
   constructor(private onResult: (result: BuildResult) => void) {
     this.start();
   }
 
   build(source: string): void {
-    this.next = { id: ++this.id, source };
+    this.next = { id: ++this.id, source, modules: this.modules };
     this.pump();
   }
 
