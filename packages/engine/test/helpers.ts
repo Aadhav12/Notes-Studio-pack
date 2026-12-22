@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { createFont, cuts, familyNames, FontLibrary, type FontFamily } from "../../strokefont/src/index.ts";
+import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "../../strokefont/src/index.ts";
 import { compile } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
 
@@ -7,7 +7,9 @@ export const fonts = new FontLibrary();
 for (const [family, list] of Object.entries(cuts))
   for (const { weight } of list) {
     const name = familyNames[family as FontFamily];
-    fonts.add(createFont(readFileSync(new URL(`../../../assets/fonts/${name.replace(" ", "")}-${weight}.ttf`, import.meta.url)), name, weight));
+    const base = `${name.replace(" ", "")}-${weight}`;
+    const strokes = parseStrokeFont(JSON.parse(readFileSync(new URL(`../../../assets/strokes/${base}.json`, import.meta.url), "utf8")));
+    fonts.add(createFont(readFileSync(new URL(`../../../assets/fonts/${base}.ttf`, import.meta.url)), name, weight, strokes));
   }
 
 export function video(source: string) {

@@ -57,6 +57,8 @@ function finish(b: Build, name: string, end: number): Movie {
     node.data.children.forEach(collect);
   };
   b.added.forEach((n) => collect(n.data.id));
+  for (const note of b.notes)
+    if (!nodes[note.data.id]) b.warnings.push(`"${note.data.name}" marks "${note.target!.data.name}", which was never added with s.add()`);
 
   // A tween that does not say where it starts carries on from where the property was left.
   const last = new Map<string, number>();

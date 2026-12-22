@@ -65,7 +65,7 @@ export function sceneBounds(movie: Movie, frame: Frame, node: NodeData): Bounds 
 export function isShown(movie: Movie, frame: Frame, node: NodeData): boolean {
   for (let n: NodeData | undefined = node; n; n = n.parent ? movie.nodes[n.parent] : undefined) {
     const s = frame[n.id]!;
-    if (!s.visible || s.opacity <= 0.001 || (n.kind !== "group" && s.progress <= 0)) return false;
+    if (!s.visible || s.opacity <= 0.001 || (n === node && n.kind !== "group" && s.progress <= 0)) return false;
   }
   return true;
 }
@@ -91,7 +91,7 @@ export function hitTest(movie: Movie, frame: Frame, point: Point, reach = 12): N
   };
   movie.roots.forEach(walk);
   for (const node of order.reverse()) {
-    if (node.kind === "group" || !isShown(movie, frame, node)) continue;
+    if (node.kind === "group" || node.swipe || !isShown(movie, frame, node)) continue;
     const b = sceneBounds(movie, frame, node);
     const inside = point[0] >= b.x - reach && point[0] <= b.x + b.w + reach && point[1] >= b.y - reach && point[1] <= b.y + b.h + reach;
     if (!inside) continue;

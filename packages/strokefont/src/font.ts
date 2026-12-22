@@ -20,6 +20,9 @@ export interface Font {
   ascender: number;
   descender: number;
   shape(text: string): { glyphs: ShapedGlyph[]; advance: number };
+  /** The glyph's name in the font, stable across cuts of a family. */
+  glyphName(id: number): string;
+  glyphAdvance(id: number): number;
   /** SVG path of the outline in font units, y up. */
   outline(id: number): string;
   /** Pen paths, once a stroke font has been attached. */
@@ -54,6 +57,8 @@ export function createFont(bytes: ArrayBuffer | Uint8Array, family: string, weig
       });
       return { glyphs, advance: pen };
     },
+    glyphName: (id) => font.glyphName(id),
+    glyphAdvance: (id) => font.glyphHAdvance(id),
     outline(id) {
       let path = outlines.get(id);
       if (path === undefined) outlines.set(id, (path = font.glyphToPath(id)));

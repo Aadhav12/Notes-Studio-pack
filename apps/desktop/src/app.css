@@ -38,3 +38,18 @@
 .timeline-now { position: absolute; top: 14px; bottom: 0; width: 2px; margin-left: -1px; background: var(--red-ink); border-radius: 2px; rotate: 0.3deg; pointer-events: none; }
 .page { display: grid; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .page[hidden] { display: none; }
+.pen-page { overflow: auto; padding: 14px 28px 40px; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.pen-page > * { flex: none; width: min(1100px, 100%); box-sizing: border-box; }
+.pen-player canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; box-shadow: 0 0 0 1px var(--rule); }
+.pen-controls { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+.pen-controls .nk-slider { flex: 1; }
+.pen-controls span { font-variant-numeric: tabular-nums; }
+.letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; }
+.letters li { display: grid; justify-items: center; }
+.letters svg { width: 100%; }
+.letter-shape { fill: var(--tint); }
+.letter-stroke { color: var(--ink); }
+.letter-alt { color: var(--red-ink); }
+.letter-stroke path { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.letter-stroke circle, .letter-stroke text { fill: currentColor; }
+.letter-stroke text { font-family: var(--font-code); font-size: 120px; }

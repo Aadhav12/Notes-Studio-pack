@@ -3,6 +3,7 @@ declare module "@notes/studio" {
   export type Point = [number, number];
   export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule";
   export type Easing = "linear" | "smooth" | "out";
+  export type Pen = "cyan" | "magenta" | "yellow" | "green" | "red" | "blue" | "purple" | "orange" | "graphite";
 
   /** Something that takes time. `yield*` it to put it on the timeline. */
   export interface Animation {
@@ -13,8 +14,9 @@ declare module "@notes/studio" {
   export interface NodeHandle {
     readonly width: number;
     readonly height: number;
-    /** Draw on. */
+    /** Draw on with the pen. Without a duration it takes as long as a hand would. */
     write(seconds?: number, easing?: Easing): Animation;
+    /** Takes the writing back off, last stroke first. */
     erase(seconds?: number, easing?: Easing): Animation;
     fadeIn(seconds?: number, easing?: Easing): Animation;
     fadeOut(seconds?: number, easing?: Easing): Animation;
@@ -30,6 +32,14 @@ declare module "@notes/studio" {
     opacity?: number;
     rotation?: number;
     scale?: number;
+    name?: string;
+    /** Use this pen colour instead of the video's. */
+    pen?: Pen;
+  }
+  export interface MarkOptions {
+    /** Mark only these words of a text. */
+    words?: string;
+    pen?: Pen;
     name?: string;
   }
   export interface TextOptions extends NodeOptions {
@@ -65,6 +75,10 @@ declare module "@notes/studio" {
   export function path(points: Point[], options?: ShapeOptions & { closed?: boolean }): NodeHandle;
   export function group(children: NodeHandle[], options?: NodeOptions): NodeHandle;
 
+  /** A highlighter swipe behind a word, line or block. Add it with s.add(), then write() it. */
+  export function highlight(target: NodeHandle, options?: MarkOptions): NodeHandle;
+  /** A box, ring or underline that fits around an object or some of its words. */
+  export function around(target: NodeHandle, shape: "box" | "circle" | "underline", options?: MarkOptions & { padding?: number }): NodeHandle;
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;

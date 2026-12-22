@@ -2,11 +2,12 @@
 import type { ColorRole } from "@notes/tokens";
 import { Animation, NodeHandle, build, checkedGap, textNode, waitFor, type NodeOptions, type Playable, type TextOptions } from "./build.ts";
 import { arrow as penArrow, box, line as penLine, ring, smooth, type Point, type Stroke } from "./pen.ts";
+import { around, highlight } from "./annotate.ts";
 import { random } from "./random.ts";
 import { BODY_SIZE, type Bounds } from "./model.ts";
 
 export { align, distribute, stack, grid, nextTo } from "./layout.ts";
-export { random };
+export { random, around, highlight };
 
 export interface Stage {
   /** Puts a node on screen from this moment. */
@@ -30,10 +31,19 @@ export function stage(): Stage {
     const b = build();
     if (!(node instanceof NodeHandle)) throw new Error("s.add() needs a node, such as text() or rect()");
     if (node.attached) throw new Error(`"${node.data.name}" has already been added`);
+    if (node.target) {
+      // Highlights and rings become part of what they mark, so they move with it.
+      node.data.parent = node.target.data.id;
+      node.target.data.children.push(node.data.id);
+      node.data.born = b.clock;
+      node.attached = true;
+      b.notes.push(node);
+      return node;
+    }
     const attach = (n: NodeHandle) => {
       n.attached = true;
       n.data.born = b.clock;
-      for (const id of n.data.children) attach(b.nodes.get(id)!);
+      for (const child of n.children) attach(child);
     };
     attach(node);
     b.added.push(node);

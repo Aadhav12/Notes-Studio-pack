@@ -2,7 +2,8 @@
 import { colors, roleColor, type PaperId, type PenId } from "@notes/tokens";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { BODY_SIZE, SCENE_HEIGHT, SCENE_WIDTH, type Movie, type NodeData } from "./model.ts";
-import { partial, penWidth, type Stroke } from "./pen.ts";
+import { penWidth, type Stroke } from "./pen.ts";
+import { shapePath, textPath, timed, written, type TimedPath } from "./write.ts";
 import type { Frame } from "./evaluate.ts";
 
 export interface Look { paper: PaperId; pen: PenId }
@@ -12,7 +13,7 @@ export interface Renderer {
 }
 
 export class CanvasRenderer implements Renderer {
-  private outlines = new Map<string, Path2D>();
+  private timings = new WeakMap<NodeData, TimedPath>();
 
   constructor(private ctx: CanvasRenderingContext2D, private fonts: FontLibrary) {}
 
@@ -35,7 +36,8 @@ export class CanvasRenderer implements Renderer {
     ctx.save();
     ctx.setTransform(ctx.canvas.width / SCENE_WIDTH, 0, 0, ctx.canvas.height / SCENE_HEIGHT, 0, 0);
     for (const parent of parents) this.transform(parent, frame);
-    this.node(movie, frame, node, look, 0.22);
+    const scale = parents.reduce((product, p) => product * frame[p.id]!.scale, 1);
+    this.node(movie, frame, node, look, 0.22, scale);
     ctx.restore();
   }
 
@@ -48,67 +50,77 @@ export class CanvasRenderer implements Renderer {
     ctx.translate(-ax, -ay);
   }
 
-  private node(movie: Movie, frame: Frame, node: NodeData, look: Look, inherited: number): void {
+  private node(movie: Movie, frame: Frame, node: NodeData, look: Look, inherited: number, parentScale = 1): void {
     const s = frame[node.id]!;
     const alpha = inherited * s.opacity;
-    if (!s.visible || alpha <= 0.001) return;
+    const scale = parentScale * s.scale;
+    if (!s.visible || alpha <= 0.001 || scale === 0) return;
     const ctx = this.ctx;
     ctx.save();
     this.transform(node, frame);
     ctx.globalAlpha = alpha;
-    if (node.strokes) this.paths(node, node.strokes, s.progress, look);
-    if (node.text) this.text(node, s.progress, look);
-    for (const id of node.children) this.node(movie, frame, movie.nodes[id]!, look, alpha);
+    const children = node.children.map((id) => movie.nodes[id]!);
+    for (const child of children) if (child.swipe) this.node(movie, frame, child, look, alpha, scale);
+    if (node.swipe) this.swipe(node, s.progress, look);
+    else if (node.strokes || node.text) this.draw(node, s.progress, look, scale);
+    for (const child of children) if (!child.swipe) this.node(movie, frame, child, look, alpha, scale);
     ctx.restore();
   }
 
-  private paths(node: NodeData, strokes: Stroke[], progress: number, look: Look): void {
+  private path(node: NodeData): TimedPath {
+    let path = this.timings.get(node);
+    if (!path) {
+      const { text } = node;
+      this.timings.set(node, (path = timed(text ? textPath(text, this.fonts.get(text.family, text.weight), node.seed) : shapePath(node.strokes!))));
+    }
+    return path;
+  }
+
+  private draw(node: NodeData, progress: number, look: Look, scale: number): void {
     const ctx = this.ctx;
-    if (node.fill && progress > 0) {
+    const pen = node.pen ?? look.pen;
+    if (node.fill && node.strokes && progress > 0) {
       ctx.save();
       ctx.globalAlpha *= progress;
-      ctx.fillStyle = roleColor(node.fill, look.paper, look.pen);
-      for (const stroke of strokes) {
+      ctx.fillStyle = roleColor(node.fill, look.paper, pen);
+      for (const stroke of node.strokes) {
         trace(ctx, stroke);
         ctx.fill();
       }
       ctx.restore();
     }
-    ctx.strokeStyle = roleColor(node.color, look.paper, look.pen);
-    ctx.lineWidth = penWidth(BODY_SIZE);
+    ctx.strokeStyle = roleColor(node.color, look.paper, pen);
+    // One pen: scaling an object must not thicken its lines.
+    ctx.lineWidth = penWidth(BODY_SIZE) / Math.abs(scale);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (const stroke of partial(strokes, progress)) {
+    for (const stroke of written(this.path(node), progress)) {
       trace(ctx, stroke);
       ctx.stroke();
     }
   }
 
-  /** Until the pen writes text (Phase 2), letters are wiped on in reading order. */
-  private text(node: NodeData, progress: number, look: Look): void {
-    if (progress <= 0) return;
+  /** The highlighter moves left to right, one line after another. */
+  private swipe(node: NodeData, progress: number, look: Look): void {
     const ctx = this.ctx;
-    const { family, weight, size, glyphs } = node.text!;
-    const font = this.fonts.get(family, weight);
-    const scale = size / font.unitsPerEm;
-    let drawn = progress * glyphs.reduce((sum, g) => sum + g.advance, 0);
-    ctx.fillStyle = roleColor(node.color, look.paper, look.pen);
-    for (const g of glyphs) {
-      if (drawn <= 0) break;
-      const key = `${weight} ${family} ${g.id}`;
-      let outline = this.outlines.get(key);
-      if (!outline) this.outlines.set(key, (outline = new Path2D(font.outline(g.id))));
+    const spans = node.strokes!.map((stroke) => {
+      const xs = stroke.map((p) => p[0]), ys = stroke.map((p) => p[1]);
+      return { stroke, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    });
+    let left = progress * spans.reduce((sum, s) => sum + s.w, 0);
+    ctx.fillStyle = roleColor("tint", look.paper, node.pen ?? look.pen);
+    for (const { stroke, x, y, w, h } of spans) {
+      if (left <= 0) break;
       ctx.save();
-      ctx.translate(g.x, g.y);
-      if (progress < 1 && drawn < g.advance) {
+      if (left < w) {
         ctx.beginPath();
-        ctx.rect(-size * 0.2, -size * 1.2, size * 0.2 + drawn, size * 1.8);
+        ctx.rect(x, y, left, h);
         ctx.clip();
       }
-      ctx.scale(scale, -scale);
-      ctx.fill(outline);
+      trace(ctx, stroke);
+      ctx.fill();
       ctx.restore();
-      drawn -= g.advance;
+      left -= w;
     }
   }
 }

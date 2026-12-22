@@ -1,5 +1,5 @@
 // A built video as plain data: it is made in a worker and read by the renderer.
-import type { ColorRole } from "@notes/tokens";
+import type { ColorRole, PenId } from "@notes/tokens";
 import type { FontFamily } from "@notes/strokefont/cuts.ts";
 import type { Point, Stroke } from "./pen.ts";
 
@@ -12,7 +12,10 @@ export type NodeKind = "group" | "path" | "text" | "mask" | "image";
 
 export interface Bounds { x: number; y: number; w: number; h: number }
 
-export interface Glyph { id: number; x: number; y: number; advance: number }
+/** A shaped letter: `x`, `y` is its origin on the baseline. */
+export interface Glyph { id: number; x: number; y: number; advance: number; word: number; line: number }
+
+export interface TextLine { text: string; x: number; baseline: number }
 
 export interface TextData {
   family: FontFamily;
@@ -20,6 +23,7 @@ export interface TextData {
   size: number;
   value: string;
   glyphs: Glyph[];
+  lines: TextLine[];
 }
 
 export interface NodeData {
@@ -43,6 +47,10 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** A highlighter swipe: filled left to right, and drawn behind what it marks. */
+  swipe?: boolean;
+  /** Overrides the video's pen colour. */
+  pen?: PenId;
   /** Source locations (indexes into Movie.locs) that created this node. */
   locs: number[];
 }

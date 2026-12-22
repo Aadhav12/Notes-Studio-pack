@@ -1,10 +1,11 @@
 // What a script talks to while it runs: nodes, animations and the clock. Nothing is drawn here.
-import type { ColorRole } from "@notes/tokens";
+import type { ColorRole, PenId } from "@notes/tokens";
 import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { hash } from "./random.ts";
 import type { Point } from "./pen.ts";
-import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop } from "./model.ts";
+import { shapePath, textPath, timed } from "./write.ts";
+import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop, type TextLine } from "./model.ts";
 
 const MAX_ENTRIES = 20000;
 const MAX_NODES = 5000;
@@ -14,6 +15,8 @@ export class Build {
   added: NodeHandle[] = [];
   entries: (Omit<Entry, "from"> & { from: number | null })[] = [];
   marks: Movie["marks"] = [];
+  /** Highlights and rings that have been added. */
+  notes: NodeHandle[] = [];
   warnings: string[] = [];
   beats: Record<string, number> = {};
   clock = 0;
@@ -55,16 +58,20 @@ export interface NodeOptions {
   scale?: number;
   /** Shown by the layout aids. */
   name?: string;
+  /** Use this pen colour instead of the video's. */
+  pen?: PenId;
 }
 
-export type NodeInit = Pick<NodeData, "kind" | "bounds"> & Partial<Pick<NodeData, "strokes" | "fill" | "text" | "color">> & { content: string; name: string };
+export type NodeInit = Pick<NodeData, "kind" | "bounds"> & Partial<Pick<NodeData, "strokes" | "fill" | "text" | "color" | "swipe">> & { content: string; name: string };
 
 export class NodeHandle {
   readonly data: NodeData;
   attached = false;
   readonly locs: number[] = [];
+  /** For highlights and rings: the node they are drawn on. */
+  target: NodeHandle | null = null;
 
-  constructor(init: NodeInit, options: NodeOptions, children: NodeHandle[] = []) {
+  constructor(init: NodeInit, options: NodeOptions, readonly children: NodeHandle[] = []) {
     const b = build();
     const id = b.id(init.kind, init.content);
     const bounds = children.length ? union(children.map((c) => c.box())) : init.bounds;
@@ -75,7 +82,7 @@ export class NodeHandle {
       anchor: [bounds.x + bounds.w / 2, bounds.y + bounds.h / 2],
       opacity: options.opacity ?? 1, color: options.color ?? init.color ?? "text",
       seed: id, bounds, strokes: init.strokes, fill: init.fill, text: init.text,
-      born: 0, locs: this.locs,
+      born: 0, locs: this.locs, swipe: init.swipe, pen: options.pen,
     };
     for (const child of children) child.data.parent = id;
     b.nodes.set(id, this);
@@ -94,12 +101,30 @@ export class NodeHandle {
     return new Animation({ type: "tween", node: this, effect, seconds: checkSeconds(seconds), parts });
   }
 
-  /** Draw on. Text wipes on letter by letter; pen paths follow the pen. */
-  write(seconds = 1, easing: Easing = "linear") {
-    return this.tween("write", seconds, [{ prop: "progress", from: 0, to: 1, easing }]);
+  /** How long the hand takes to draw this. */
+  naturalSeconds(): number {
+    const { swipe, strokes, text, seed } = this.data;
+    if (this.children.length) return this.children.reduce((sum, c) => sum + c.naturalSeconds(), 0);
+    if (swipe) return Math.max(0.25, strokes!.reduce((sum, s) => sum + Math.max(...s.map((p) => p[0])) - Math.min(...s.map((p) => p[0])), 0) / 1800);
+    if (text) return timed(textPath(text, build().fonts.get(text.family, text.weight), seed)).total;
+    return strokes ? timed(shapePath(strokes)).total : 0;
   }
-  erase(seconds = 1, easing: Easing = "linear") {
-    return this.tween("erase", seconds, [{ prop: "progress", from: 1, to: 0, easing }]);
+
+  /** Draw on with the pen. Without a duration it takes as long as a hand would. A group is drawn part by part. */
+  write(seconds?: number, easing: Easing = "linear"): Animation {
+    return this.draw("write", 0, 1, seconds, easing);
+  }
+  /** Takes the writing back off, last stroke first. */
+  erase(seconds?: number, easing: Easing = "linear"): Animation {
+    return this.draw("erase", 1, 0, seconds, easing);
+  }
+  private draw(effect: "write" | "erase", from: number, to: number, seconds: number | undefined, easing: Easing): Animation {
+    const speed = effect === "erase" ? 0.5 : 1;
+    if (!this.children.length) return this.tween(effect, seconds ?? this.naturalSeconds() * speed, [{ prop: "progress", from, to, easing }]);
+    const natural = this.children.map((c) => c.naturalSeconds() * speed);
+    const total = natural.reduce((a, b) => a + b, 0) || 1;
+    const parts = this.children.map((c, i) => c.draw(effect, from, to, seconds === undefined ? natural[i]! : (seconds * natural[i]!) / total, easing));
+    return new Animation({ type: "sequence", children: effect === "erase" ? parts.reverse() : parts });
   }
   fadeIn(seconds = 0.5, easing: Easing = "smooth") {
     return this.tween("fade in", seconds, [{ prop: "opacity", from: 0, to: this.data.opacity, easing }]);
@@ -261,18 +286,25 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
   const widest = Math.max(0, ...shaped.map((s) => s.advance * scale));
   const boxWidth = options.width ?? widest;
   const half = (lineHeight - (font.ascender - font.descender) * scale) / 2;
+  const laid: TextLine[] = [];
+  let word = 0;
   const glyphs = shaped.flatMap((line, row) => {
     const free = boxWidth - line.advance * scale;
     const x0 = options.align === "center" ? free / 2 : options.align === "right" ? free : 0;
     const baseline = row * lineHeight + half + font.ascender * scale;
-    return line.glyphs.map((g) => ({ id: g.id, x: x0 + g.x * scale, y: baseline - g.y * scale, advance: g.advance * scale }));
+    laid.push({ text: lines[row]!, x: x0, baseline });
+    word++;
+    return line.glyphs.map((g) => {
+      if (lines[row]![g.cluster] === " ") word++;
+      return { id: g.id, x: x0 + g.x * scale, y: baseline - g.y * scale, advance: g.advance * scale, word, line: row };
+    });
   });
 
   return new NodeHandle(
     {
       kind: "text", content: `${family} ${size} ${value}`, name: defaults.name,
       bounds: { x: 0, y: 0, w: boxWidth, h: lines.length * lineHeight },
-      text: { family, weight, size, value, glyphs },
+      text: { family, weight, size, value, glyphs, lines: laid },
     },
     options,
   );

@@ -12,7 +12,8 @@
     "build": "npm run tauri -w @notes/desktop -- build",
     "tokens": "node tools/tokens.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "trace": "node tools/trace-fonts.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
