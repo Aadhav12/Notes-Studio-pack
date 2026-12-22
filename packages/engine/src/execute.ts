@@ -1,5 +1,6 @@
 // Runs a compiled script and turns what it described into a Movie.
 import type { FontLibrary } from "@notes/strokefont/font.ts";
+import type { AssetData } from "./model.ts";
 import { Build, at, run, setBuild } from "./build.ts";
 import type { Entry, Loc, Movie } from "./model.ts";
 import * as studio from "./studio.ts";
@@ -30,9 +31,9 @@ const date = new Proxy(Date, {
  */
 export function execute(
   module: ScriptModule, locs: Loc[], fonts: FontLibrary,
-  libraries: Record<string, unknown> = {}, saved: Record<string, ScriptModule> = {},
+  libraries: Record<string, unknown> = {}, saved: Record<string, ScriptModule> = {}, assets: Record<string, AssetData> = {},
 ): Movie {
-  const b = new Build(fonts, locs);
+  const b = new Build(fonts, locs, assets);
   setBuild(b);
   try {
     const exports: Record<string, unknown> = {};

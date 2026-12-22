@@ -12,7 +12,9 @@ describe("the guide", () => {
   });
 
   it("has scripts that run", () => {
-    for (const section of guide) if (section.code) expect(video(section.code).warnings, section.title).toEqual([]);
+    // The ids a reader would have imported.
+    const sample = (id: string, kind: "line" | "photo") => ({ id, name: id, kind, tags: [], width: 400, height: 300, original: "original.png", strokes: [[[0, 0], [400, 300]] as [number, number][]] });
+    for (const section of guide) if (section.code) expect(video(section.code, { heart: sample("heart", "line"), pasteur: sample("pasteur", "photo") }).warnings, section.title).toEqual([]);
   });
 
   it("explains the builders", () => {

@@ -1,6 +1,7 @@
 // The one renderer for preview and export. A WebGL or Skia backend can implement Renderer later.
 import { colors, roleColor, type PaperId, type PenId } from "@notes/tokens";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
+import { revealAt } from "./reveal.ts";
 import { BODY_SIZE, SCENE_HEIGHT, SCENE_WIDTH, type Movie, type NodeData } from "./model.ts";
 import { penWidth, swipe as swipeOutline, type Stroke } from "./pen.ts";
 import { shapePath, textPath, timed, written, type TimedPath } from "./write.ts";
@@ -13,6 +14,8 @@ export interface Renderer {
 }
 
 export class CanvasRenderer implements Renderer {
+  /** Pictures for photo assets, by asset id. */
+  images: ReadonlyMap<string, CanvasImageSource> = new Map();
   private timings = new WeakMap<NodeData, TimedPath>();
 
   constructor(private ctx: CanvasRenderingContext2D, private fonts: FontLibrary) {}
@@ -64,6 +67,8 @@ export class CanvasRenderer implements Renderer {
     const children = node.children.map((id) => movie.nodes[id]!);
     for (const child of children) if (child.swipe) this.node(movie, frame, child, look, alpha, scale);
     if (node.swipe) this.swipe(node, s.progress, look);
+    else if (node.image) this.picture(node, s.progress, look);
+    else if (node.regions) this.art(node, s.progress, look, scale);
     else if (node.strokes || node.text) this.draw(node, s.progress, look, scale, s.morph);
     for (const child of children) if (!child.swipe) this.node(movie, frame, child, look, alpha, scale);
     ctx.restore();
@@ -123,6 +128,73 @@ export class CanvasRenderer implements Renderer {
     for (const line of outlines) line.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
     ctx.fill();
     ctx.restore();
+  }
+
+  /** A photo, as far as the marker strokes have uncovered it. */
+  private picture(node: NodeData, progress: number, look: Look): void {
+    const ctx = this.ctx, { id, width, height, reveal } = node.image!;
+    if (progress <= 0) return;
+    const image = this.images.get(id);
+    if (!image) {
+      ctx.strokeStyle = roleColor("quiet", look.paper, look.pen);
+      ctx.strokeRect(0, 0, width, height);
+      return;
+    }
+    const [rx, ry, rw, rh] = reveal.region ?? [0, 0, 1, 1];
+    ctx.save();
+    if (reveal.region) {
+      // The rest of the picture shows faintly, so the part stands out.
+      ctx.save();
+      ctx.globalAlpha *= 0.25 * Math.min(1, progress * 4);
+      ctx.drawImage(image, 0, 0, width, height);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.rect(rx * width, ry * height, rw * width, rh * height);
+    ctx.clip();
+    if (progress < 1) {
+      ctx.translate(rx * width, ry * height);
+      ctx.beginPath();
+      for (const band of revealAt(rw * width, rh * height, reveal, node.seed, progress)) polygon(ctx, band.polygon);
+      ctx.clip();
+      ctx.translate(-rx * width, -ry * height);
+    }
+    ctx.drawImage(image, 0, 0, width, height);
+    ctx.restore();
+  }
+
+  /** Imported art with colour: outlines first, then each area brushed in, biggest first. */
+  private art(node: NodeData, progress: number, look: Look, scale: number): void {
+    const ctx = this.ctx, regions = node.regions!;
+    const drawn = node.strokes!.length ? 0.6 : 0;
+    const filled = Math.max(0, (progress - drawn) / (1 - drawn));
+    const boxes = regions.map((r) => {
+      const points = r.rings.flat();
+      const x = Math.min(...points.map((p) => p[0])), y = Math.min(...points.map((p) => p[1]));
+      return { x, y, w: Math.max(...points.map((p) => p[0])) - x, h: Math.max(...points.map((p) => p[1])) - y };
+    });
+    const weights = boxes.map((b) => Math.sqrt(b.w * b.h) + 1);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let spent = 0;
+    regions.forEach((region, i) => {
+      const part = Math.min(1, Math.max(0, (filled * total - spent) / weights[i]!));
+      spent += weights[i]!;
+      if (part <= 0) return;
+      const box = boxes[i]!;
+      ctx.save();
+      ctx.beginPath();
+      for (const ring of region.rings) polygon(ctx, ring);
+      ctx.fillStyle = region.color;
+      if (part < 1) {
+        ctx.clip("evenodd");
+        ctx.translate(box.x, box.y);
+        ctx.beginPath();
+        for (const band of revealAt(box.w, box.h, { strokes: 8 }, `${node.seed} ${i}`, part)) polygon(ctx, band.polygon);
+        ctx.fill();
+      } else ctx.fill("evenodd");
+      ctx.restore();
+    });
+    if (node.strokes!.length) this.draw(node, drawn ? Math.min(1, progress / drawn) : progress, look, scale);
   }
 
   /** Each ==highlight== follows the pen along the words it lies under. */
@@ -186,4 +258,9 @@ function blend(shapes: Stroke[][], at: number): Stroke[] {
     const q = b[s]?.[p] ?? [x, y];
     return [x + (q[0] - x) * t, y + (q[1] - y) * t];
   }));
+}
+
+function polygon(ctx: CanvasRenderingContext2D, points: [number, number][]): void {
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
 }

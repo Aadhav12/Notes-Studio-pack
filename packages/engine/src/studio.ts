@@ -1,5 +1,6 @@
 // The module a script sees as "@notes/studio". Keep studio.d.ts in step with it.
 import type { ColorRole } from "@notes/tokens";
+import type { RevealSettings } from "./reveal.ts";
 import { Animation, NodeHandle, build, checkedGap, textNode, waitFor, type NodeOptions, type Playable, type TextOptions } from "./build.ts";
 import { arrow as penArrow, box, hatch as penHatch, line as penLine, ring, smooth, type Point, type Stroke } from "./pen.ts";
 import { around, highlight } from "./annotate.ts";
@@ -129,4 +130,50 @@ export function beat(word: string): Animation {
   const time = b.beats[word];
   if (time === undefined) b.warnings.push(`beat("${word}") has no time yet, so it does not wait`);
   return new Animation({ type: "until", time: time ?? 0 });
+}
+
+export interface AssetOptions extends NodeOptions {
+  /** How wide on the page; the height follows. */
+  width?: number;
+}
+
+export type Asset = NodeHandle & {
+  /** Draws it with the pen, then brushes in any colour. A photo is revealed instead. */
+  draw(seconds?: number): Animation;
+  /** Uncovers a photo with broad marker strokes, corner to corner. */
+  reveal(kind?: "diagonal", seconds?: number, settings?: RevealSettings): Animation;
+  place(at: Point, options?: { width?: number }): Asset;
+};
+
+/** A picture from the asset library, by its id. */
+export function asset(id: string, options: AssetOptions = {}): Asset {
+  const found = build().assets[id];
+  if (!found) throw new Error(`There is no asset called "${id}". The Assets tab lists the ids.`);
+  if (found.kind === "audio") throw new Error(`"${id}" is a sound, which scripts cannot place yet`);
+  const bounds: Bounds = { x: 0, y: 0, w: found.width, h: found.height };
+  const photo = found.kind === "photo";
+  const node = new NodeHandle({
+    kind: photo ? "image" : "path", content: `asset ${id}`, name: options.name ?? found.name, bounds, color: "text",
+    strokes: photo ? undefined : (found.strokes ?? []),
+  }, { ...options, at: undefined }) as Asset;
+  if (photo) node.data.image = { id, width: found.width, height: found.height, reveal: {} };
+  else if (found.regions?.length) node.data.regions = found.regions;
+
+  const place = (at: Point, { width }: { width?: number } = {}): Asset => {
+    if (width !== undefined && !(width > 0)) throw new Error("An asset's width must be above 0");
+    const scale = width === undefined ? node.data.scale : width / found.width;
+    const [ax, ay] = node.data.anchor;
+    Object.assign(node.data, { scale, x: at[0] - ax * (1 - scale), y: at[1] - ay * (1 - scale) });
+    return node;
+  };
+  // Without a size, fit a third of the page.
+  place(options.at ?? [0, 0], { width: options.width ?? Math.min(found.width, 640, (640 * found.width) / found.height) });
+  return Object.assign(node, {
+    place,
+    draw: (seconds?: number) => node.write(seconds),
+    reveal: (_kind: "diagonal" = "diagonal", seconds?: number, settings: RevealSettings = {}) => {
+      if (node.data.image) node.data.image.reveal = settings;
+      return node.write(seconds);
+    },
+  });
 }

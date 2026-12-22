@@ -115,6 +115,24 @@ export default scene("Supply shift", function* (s) {
 });`,
   },
   {
+    title: "Pictures and other assets",
+    text: [
+      "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. In the desktop app, save your script first: assets live in an assets folder beside it.",
+      "A picture is sorted into line art, a flat illustration or a photo, and you can change that. Line art is drawn with the pen. A flat illustration has its outlines drawn and then its colours brushed in. A photo is uncovered by broad marker strokes from one corner to the other.",
+      "Clean up lets you delete stray strokes, change their order, join them and recolour areas. Add to my scene writes the line for you.",
+    ],
+    code: `import { scene, asset, wait } from "@notes/studio";
+
+export default scene("Picture", function* (s) {
+  // "pasteur" and "heart" are ids from your Assets tab.
+  const photo = s.add(asset("pasteur", { at: [160, 160], width: 700 }));
+  yield* photo.reveal("diagonal", 2, { from: "top-left" });
+  const drawing = s.add(asset("heart", { at: [1100, 260], width: 500 }));
+  yield* drawing.draw(3);
+  yield* wait(2);
+});`,
+  },
+  {
     title: "Components",
     text: [
       "The Library tab shows all of them drawing, with their code and settings. Add to my scene writes one in after the statement your cursor is in.",

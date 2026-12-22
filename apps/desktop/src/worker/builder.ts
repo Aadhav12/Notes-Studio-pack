@@ -14,12 +14,15 @@ export class Builder {
   /** Components saved next to the script, by name. */
   modules: Record<string, string> = {};
 
+  /** The asset library, for asset() in scripts. */
+  assets: BuildRequest["assets"] = {};
+
   constructor(private onResult: (result: BuildResult) => void) {
     this.start();
   }
 
   build(source: string): void {
-    this.next = { id: ++this.id, source, modules: this.modules };
+    this.next = { id: ++this.id, source, modules: this.modules, assets: this.assets };
     this.pump();
   }
 

@@ -1,3 +1,4 @@
+mod assets;
 mod export;
 
 use std::{
@@ -79,7 +80,7 @@ fn write_script(path: String, contents: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![read_script, write_script, read_components, write_component, export::export_start, export::export_frame, export::export_finish, export::export_cancel])
+        .invoke_handler(tauri::generate_handler![read_script, write_script, read_components, write_component, assets::list_assets, assets::read_asset, assets::write_asset, assets::delete_asset, export::export_start, export::export_frame, export::export_finish, export::export_cancel])
         .manage(export::Export::default())
         .build(tauri::generate_context!())
         .expect("error while running Notes Studio")

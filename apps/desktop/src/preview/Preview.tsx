@@ -17,11 +17,12 @@ interface Props {
   selected: string[];
   onPick(node: NodeData, adding: boolean): void;
   onDrawn(): void;
+  images: ReadonlyMap<string, CanvasImageSource>;
 }
 
 const MARGIN_X = spacing["space-4"], MARGIN_Y = SCENE_HEIGHT * 0.05, GRID = 120;
 
-export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDrawn }: Props) {
+export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDrawn, images }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
@@ -44,6 +45,7 @@ export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDr
       el.width = pixels;
       el.height = Math.round((pixels * SCENE_HEIGHT) / SCENE_WIDTH);
     }
+    renderer.images = images;
     renderer.render(movie, frame, look);
     if (aids.ghosts) {
       const moving = new Set(movie.entries.filter((e) => e.prop !== "progress" && e.prop !== "opacity").map((e) => e.node));
@@ -51,7 +53,7 @@ export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDr
       for (const id of moving) if (isShown(movie, end, movie.nodes[id]!)) renderer.ghost(movie, end, id, look);
     }
     onDrawn();
-  }, [width, renderer, movie, frame, look, aids.ghosts, onDrawn]);
+  }, [width, renderer, movie, frame, look, aids.ghosts, onDrawn, images]);
 
   const toPoint = (e: PointerEvent): Point => {
     const r = e.currentTarget.getBoundingClientRect();

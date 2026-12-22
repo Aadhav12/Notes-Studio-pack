@@ -130,6 +130,27 @@ declare module "@notes/studio" {
   };
   /** Axes to plot curves and points on. */
   export function graph(options: GraphOptions): Graph;
+  export interface AssetOptions extends NodeOptions {
+    /** How wide on the page; the height follows. */
+    width?: number;
+  }
+  export interface RevealSettings {
+    from?: "top-left" | "top-right" | "bottom-left" | "bottom-right";
+    /** How many marker strokes: fewer means broader. */
+    strokes?: number;
+    oneWay?: boolean;
+    /** Only this part: x, y, width and height as shares of the picture. */
+    region?: [number, number, number, number];
+  }
+  export type Asset = NodeHandle & {
+    /** Draws it with the pen, then brushes in any colour. */
+    draw(seconds?: number): Animation;
+    /** Uncovers a photo with broad marker strokes, corner to corner. */
+    reveal(kind?: "diagonal", seconds?: number, settings?: RevealSettings): Animation;
+    place(at: Point, options?: { width?: number }): Asset;
+  };
+  /** A picture from the Assets tab, by its id. */
+  export function asset(id: string, options?: AssetOptions): Asset;
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;

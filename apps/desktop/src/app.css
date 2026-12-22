@@ -76,3 +76,11 @@
 .guide-body { padding-bottom: 40px; }
 .guide-body section { max-width: 820px; margin-bottom: 26px; }
 .preview-aids .aid-picked rect { stroke-width: 2; stroke-dasharray: 7 5; }
+.cleanup { display: block; width: 100%; max-height: 420px; box-shadow: 0 0 0 1px var(--rule); background: var(--paper); }
+.cleanup path { cursor: pointer; }
+.cleanup .hit { fill: none; stroke: transparent; }
+.cleanup .line { fill: none; stroke: var(--text); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.cleanup .picked .line, .cleanup path.picked { stroke: var(--ink); stroke-width: 4; vector-effect: non-scaling-stroke; }
+.cleanup circle, .cleanup text { fill: var(--ink); }
+.assets-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 10px 0; }
+.library-tiles img { max-width: 100%; max-height: 90px; object-fit: contain; }

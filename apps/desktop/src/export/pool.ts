@@ -10,10 +10,10 @@ export class FramePool {
   private workers: Worker[];
   private ready: Promise<unknown>;
 
-  constructor(private movie: Movie, look: Look, private fps: number, private frames: number) {
+  constructor(private movie: Movie, look: Look, images: ReadonlyMap<string, ImageBitmap>, private fps: number, private frames: number) {
     const size = Math.min(4, Math.max(1, navigator.hardwareConcurrency - 2));
     this.workers = Array.from({ length: size }, () => new Worker(new URL("./frames.worker.ts", import.meta.url), { type: "module" }));
-    this.ready = Promise.all(this.workers.map((w) => this.ask(w).then(() => this.ask(w, { type: "start", movie, look }))));
+    this.ready = Promise.all(this.workers.map((w) => this.ask(w).then(() => this.ask(w, { type: "start", movie, look, images }))));
     this.ready.catch(() => {}); // Reported by run().
   }
 

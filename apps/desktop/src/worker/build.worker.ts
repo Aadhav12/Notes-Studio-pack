@@ -20,7 +20,7 @@ async function load(code: string): Promise<ScriptModule> {
   }
 }
 
-self.onmessage = async ({ data: { id, source, modules } }: MessageEvent<BuildRequest>) => {
+self.onmessage = async ({ data: { id, source, modules, assets } }: MessageEvent<BuildRequest>) => {
   try {
     const library = await fonts;
     const started = performance.now();
@@ -35,7 +35,7 @@ self.onmessage = async ({ data: { id, source, modules } }: MessageEvent<BuildReq
       saved[name] = await load(part.code);
     }
     const compiledAt = performance.now();
-    const movie = execute(module, compiled.locs, library, { "@notes/studio": { eq, graph }, "@notes/components": components }, saved);
+    const movie = execute(module, compiled.locs, library, { "@notes/studio": { eq, graph }, "@notes/components": components }, saved, assets);
     reply({ type: "built", id, movie, compileMs: compiledAt - started, runMs: performance.now() - compiledAt });
   } catch (error) {
     reply({ type: "failed", id, message: error instanceof Error ? error.message : String(error), line: error instanceof ScriptError ? error.line : null });

@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 5 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 6 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -56,6 +56,16 @@ take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector p
 - **Graphs:** `curve.to(f)` moves a curve with its label, guides and crossing points. Shading does not
   move, and axis ranges and ticks are fixed once made.
 
+## Assets
+
+The Assets tab imports SVG, PNG, JPEG, WebP and sound files into `assets/<id>/` beside the script.
+`asset("id")` draws line art with the pen, draws then brush-fills flat art, and uncovers photos with the
+diagonal reveal (`packages/engine/src/reveal.ts`).
+
+Differences from the spec: pictures are processed in the app with our own code, not in Rust with OpenCV;
+there is no segmentation model, so a `region` is a rectangle you give; sounds are stored and played but
+scripts cannot use them yet (narration is Phase 8).
+
 ## Guide
 
 The **Guide** tab explains how to use the app. Its text is `apps/desktop/src/guide/content.ts`; update it in
@@ -70,6 +80,7 @@ every phase. The window opens maximized and F11 makes it full screen.
 | `packages/strokefont` | stroke-font format, HarfBuzz shaping, cut-for-size table |
 | `packages/tokens` | generated from `design/tokens.json` |
 | `packages/builders` | equation and graph builders |
+| `packages/assets` | picture import: classification, line tracing, colour areas, cleanup edits |
 | `packages/components` | the components a script can import |
 | `packages/ui` | the Notes Kit controls |
 

@@ -2,6 +2,7 @@
 import type { ColorRole, PenId } from "@notes/tokens";
 import type { FontFamily } from "@notes/strokefont/cuts.ts";
 import type { Point, Stroke } from "./pen.ts";
+import type { RevealSettings } from "./reveal.ts";
 
 export const SCENE_WIDTH = 1920;
 export const SCENE_HEIGHT = 1080;
@@ -48,6 +49,23 @@ export interface TextData {
   align?: "left" | "center" | "right";
 }
 
+/** A flat area of colour in imported art. Rings are closed; holes are rings inside rings. */
+export interface Region { color: string; rings: Stroke[] }
+
+/** An imported picture, as the asset library keeps it. Sizes and points are in its own pixels. */
+export interface AssetData {
+  id: string;
+  name: string;
+  kind: "line" | "flat" | "photo" | "audio";
+  tags: string[];
+  width: number;
+  height: number;
+  strokes?: Stroke[];
+  regions?: Region[];
+  /** The file it came from, as kept beside this record. */
+  original: string;
+}
+
 export interface NodeData {
   id: string;
   kind: NodeKind;
@@ -69,6 +87,10 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** A picture shown through the diagonal reveal; `id` is the asset's. */
+  image?: { id: string; width: number; height: number; reveal: RevealSettings };
+  /** Colour areas brushed in after the outlines are drawn. */
+  regions?: Region[];
   /** Closed outlines that are filled, not stroked: typeset maths. Writing wipes them on from the left. */
   solid?: boolean;
   /** Later shapes of a pen object, which the "morph" property blends between: 1 is the first of these. */

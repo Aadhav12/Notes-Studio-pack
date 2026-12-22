@@ -14,6 +14,7 @@ self.onmessage = async ({ data }: MessageEvent<FrameRequest>) => {
     if (data.type === "start") {
       const context = canvas.getContext("2d", drawing) as unknown as CanvasRenderingContext2D;
       job = { movie: data.movie, look: data.look, renderer: new CanvasRenderer(context, await loadFonts()) };
+      job.renderer.images = data.images;
       return reply({ type: "ready" });
     }
     const { movie, look, renderer } = job!;

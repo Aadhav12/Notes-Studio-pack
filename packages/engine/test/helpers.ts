@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "../../strokefont/src/index.ts";
+import type { AssetData } from "../src/model.ts";
 import { compile } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
 import { addMathFont, eq, graph, mathFontNames } from "../../builders/src/index.ts";
@@ -17,8 +18,8 @@ for (const [family, list] of Object.entries(cuts))
 for (const name of mathFontNames)
   addMathFont(name, createFont(readFileSync(new URL(`../../../node_modules/katex/dist/fonts/KaTeX_${name}.ttf`, import.meta.url)), name, 400));
 
-export function video(source: string) {
+export function video(source: string, assets: Record<string, AssetData> = {}) {
   const compiled = compile(source);
   const module = new Function("require", "exports", "Math", "Date", "__at", compiled.code) as ScriptModule;
-  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph }, "@notes/components": components });
+  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph }, "@notes/components": components }, {}, assets);
 }

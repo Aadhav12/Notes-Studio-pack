@@ -7,3 +7,4 @@ export * from "./model.ts";
 export * from "./evaluate.ts";
 export * from "./lines.ts";
 export * from "./render.ts";
+export * from "./reveal.ts";

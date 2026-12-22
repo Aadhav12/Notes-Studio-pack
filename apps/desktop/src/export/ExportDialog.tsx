@@ -10,7 +10,7 @@ type State = { type: "setup" } | { type: "running"; done: number; total: number 
 const rates = ["24", "25", "30", "60"] as const;
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 
-export function ExportDialog({ open, movie, look, onClose }: { open: boolean; movie: Movie | null; look: Look; onClose: () => void }) {
+export function ExportDialog({ open, movie, look, images, onClose }: { images: ReadonlyMap<string, ImageBitmap>; open: boolean; movie: Movie | null; look: Look; onClose: () => void }) {
   const [fps, setFps] = useState<(typeof rates)[number]>("30");
   const [audio, setAudio] = useState<string | null>(null);
   const [state, setState] = useState<State>({ type: "setup" });
@@ -30,7 +30,7 @@ export function ExportDialog({ open, movie, look, onClose }: { open: boolean; mo
     setState({ type: "running", done: 0, total });
     let shown = 0;
     try {
-      await exportVideo({ movie: movie!, look, fps: Number(fps), path, audio }, (done) => {
+      await exportVideo({ movie: movie!, look, images, fps: Number(fps), path, audio }, (done) => {
         // A few updates a second are enough.
         if (performance.now() - shown < 200 || controller.signal.aborted) return;
         shown = performance.now();

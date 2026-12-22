@@ -13,6 +13,7 @@ import { TimelineStrip } from "../timeline/TimelineStrip.tsx";
 import type { Settings } from "../settings.ts";
 import { Editor, type EditorHandle } from "./Editor.tsx";
 import { sample } from "./sample.ts";
+import type { AssetLibrary } from "../assets/useAssets.ts";
 import { ExportDialog } from "../export/ExportDialog.tsx";
 
 const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async".split(" "));
@@ -37,7 +38,7 @@ export interface EditorPageHandle {
   insert(item: Insertion): void;
 }
 
-export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onSaved(saved: Record<string, string>): void }>(function EditorPage({ settings, onSaved }, ref) {
+export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onSaved(saved: Record<string, string>): void; onFile(path: string | null): void; assets: AssetLibrary }>(function EditorPage({ settings, onSaved, onFile, assets }, ref) {
   const editor = useRef<EditorHandle>(null);
   const builder = useRef<Builder>(null);
   const source = useRef(localStorage.getItem(DRAFT) ?? sample);
@@ -66,10 +67,12 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const useComponents = useCallback(async (path: string | null) => {
     const found = path && canUseFiles ? await readComponents(path) : {};
     builder.current!.modules = found;
+    onFile(path);
     setSaved(found);
     onSaved(found);
     builder.current!.build(source.current);
-  }, [onSaved]);
+  }, [onSaved, onFile]);
+
 
   const remember = (next: OpenFile) => {
     localStorage.setItem(FILE, JSON.stringify(next));
@@ -94,6 +97,12 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     void useComponents(lastFile().path).catch(fail);
     return () => builder.current!.dispose();
   }, []);
+
+  // A script can name an asset, so a change to the library means building again.
+  useEffect(() => {
+    builder.current!.assets = assets.data;
+    builder.current!.build(source.current);
+  }, [assets.data]);
 
   /** Called once the new still is on the canvas. */
   const onDrawn = useCallback(() => {
@@ -258,7 +267,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
           <Button variant="toggle" aria-pressed={showStart} onClick={() => setEdge(!showStart)}><Icon name={showStart ? "start" : "end"} />Show line start</Button>
           <span className="nk-small">{time.toFixed(2)} / {(movie?.duration ?? 0).toFixed(2)} s</span>
         </div>
-        <Preview movie={movie} fonts={fonts} time={time} look={settings} aids={aids} selected={picked} onPick={onPick} onDrawn={onDrawn} />
+        <Preview images={assets.images} movie={movie} fonts={fonts} time={time} look={settings} aids={aids} selected={picked} onPick={onPick} onDrawn={onDrawn} />
       </div>
 
       <div className="timeline-row">
@@ -270,7 +279,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
         <TextField label="Name" value={naming?.name ?? ""} onChange={(name) => setNaming({ name, problem: "" })} />
         <p className="nk-small">{naming?.problem || "It goes in the components folder next to your script. Text becomes a setting; animations from the script are not kept."}</p>
       </Dialog>
-      <ExportDialog open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
+      <ExportDialog images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Leave this script?" actions={<><Button onClick={() => setConfirmOpen(false)}>Stay</Button><Button variant="primary" onClick={() => void load()}>Open another</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>

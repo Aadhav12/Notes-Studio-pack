@@ -1,5 +1,6 @@
 // What a script talks to while it runs: nodes, animations and the clock. Nothing is drawn here.
 import type { ColorRole, PenId } from "@notes/tokens";
+import type { AssetData } from "./model.ts";
 import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { hash } from "./random.ts";
@@ -24,7 +25,7 @@ export class Build {
   lastLoc: number | null = null;
   private counts = new Map<string, number>();
 
-  constructor(readonly fonts: FontLibrary, readonly locs: Loc[]) {}
+  constructor(readonly fonts: FontLibrary, readonly locs: Loc[], readonly assets: Record<string, AssetData> = {}) {}
 
   /** Ids come from content, not line numbers, so editing elsewhere does not change any wobble. */
   id(kind: NodeKind, content: string): string {
@@ -106,6 +107,8 @@ export class NodeHandle {
   naturalSeconds(): number {
     const { swipe, strokes, text, seed } = this.data;
     if (this.children.length) return this.children.reduce((sum, c) => sum + c.naturalSeconds(), 0);
+    if (this.data.image) return 2.5;
+    if (this.data.regions) return Math.min(9, Math.max(1.5, strokes!.length ? timed(shapePath(strokes!)).total : 0) + 1.5);
     if (this.data.solid) return Math.max(0.12, this.data.bounds.w / 500);
     if (swipe) return Math.max(0.25, strokes!.reduce((sum, s) => sum + Math.max(...s.map((p) => p[0])) - Math.min(...s.map((p) => p[0])), 0) / 1800);
     if (text) return timed(textPath(text, (weight) => build().fonts.get(text.family, weight), seed)).total;
@@ -114,18 +117,18 @@ export class NodeHandle {
 
   /** Draw on with the pen. Without a duration it takes as long as a hand would. A group is drawn part by part. */
   write(seconds?: number, easing: Easing = "linear"): Animation {
-    return this.draw("write", 0, 1, seconds, easing);
+    return this.stroke("write", 0, 1, seconds, easing);
   }
   /** Takes the writing back off, last stroke first. */
   erase(seconds?: number, easing: Easing = "linear"): Animation {
-    return this.draw("erase", 1, 0, seconds, easing);
+    return this.stroke("erase", 1, 0, seconds, easing);
   }
-  private draw(effect: "write" | "erase", from: number, to: number, seconds: number | undefined, easing: Easing): Animation {
+  private stroke(effect: "write" | "erase", from: number, to: number, seconds: number | undefined, easing: Easing): Animation {
     const speed = effect === "erase" ? 0.5 : 1;
     if (!this.children.length) return this.tween(effect, seconds ?? this.naturalSeconds() * speed, [{ prop: "progress", from, to, easing }]);
     const natural = this.children.map((c) => c.naturalSeconds() * speed);
     const total = natural.reduce((a, b) => a + b, 0) || 1;
-    const parts = this.children.map((c, i) => c.draw(effect, from, to, seconds === undefined ? natural[i]! : (seconds * natural[i]!) / total, easing));
+    const parts = this.children.map((c, i) => c.stroke(effect, from, to, seconds === undefined ? natural[i]! : (seconds * natural[i]!) / total, easing));
     return new Animation({ type: "sequence", children: effect === "erase" ? parts.reverse() : parts });
   }
   fadeIn(seconds = 0.5, easing: Easing = "smooth") {
