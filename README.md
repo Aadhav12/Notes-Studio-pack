@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 2 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 3 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -16,6 +16,15 @@ npm run app
 `npm run dev` serves the interface alone in a browser at http://localhost:1420 (no file open or save).
 `npm run trace` rebuilds the stroke fonts in `assets/strokes`.
 `npm test` and `npm run typecheck` check the code. `npm run tokens` regenerates the colour and size tokens.
+
+## Export
+
+**Export** in the editor makes a 1920 × 1080 H.264 MP4 at 24, 25, 30 or 60 frames a second, with an optional
+audio file (padded with silence, or cut, to the length of the picture). It uses the ffmpeg that `tools/ffmpeg.mjs`
+copies into the app from your computer the first time you run or build it; set `FFMPEG` to choose another.
+
+H.264 stores colour at half resolution, so the edges of thin coloured lines are slightly softer than in the preview.
+A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 
 ## Layout
 

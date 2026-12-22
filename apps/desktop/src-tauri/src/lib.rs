@@ -1,4 +1,7 @@
+mod export;
+
 use std::{fs, path::Path};
+use tauri::Manager;
 
 /// Only video scripts may be read or written through these commands.
 fn check_script_path(path: &str) -> Result<(), String> {
@@ -23,7 +26,13 @@ fn write_script(path: String, contents: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .invoke_handler(tauri::generate_handler![read_script, write_script])
-        .run(tauri::generate_context!())
-        .expect("error while running Notes Studio");
+        .invoke_handler(tauri::generate_handler![read_script, write_script, export::export_start, export::export_frame, export::export_finish, export::export_cancel])
+        .manage(export::Export::default())
+        .build(tauri::generate_context!())
+        .expect("error while running Notes Studio")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit = event {
+                app.state::<export::Export>().abandon();
+            }
+        });
 }

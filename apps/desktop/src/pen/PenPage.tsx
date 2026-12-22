@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CanvasRenderer, stateAt, type Movie } from "@notes/engine";
 import { cuts, familyNames, type Font, type FontFamily, type FontLibrary } from "@notes/strokefont";
+import { drawing } from "../canvas.ts";
 import { Button, Panel, Slider, Tabs } from "@notes/ui";
 import type { Settings } from "../settings.ts";
 import { Builder } from "../worker/builder.ts";
@@ -16,7 +17,7 @@ export function PenPage({ settings }: { settings: Settings }) {
   const [time, setTime] = useState(0);
   // With reduced motion the player waits to be asked.
   const [playing, setPlaying] = useState(!settings.reduceMotion);
-  const renderer = useMemo(() => (fonts ? new CanvasRenderer(canvas.current!.getContext("2d")!, fonts) : null), [fonts]);
+  const renderer = useMemo(() => (fonts ? new CanvasRenderer(canvas.current!.getContext("2d", drawing)!, fonts) : null), [fonts]);
 
   useEffect(() => {
     void loadFonts().then(setFonts);

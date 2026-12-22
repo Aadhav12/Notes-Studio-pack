@@ -10,6 +10,7 @@ import { TimelineStrip } from "../timeline/TimelineStrip.tsx";
 import type { Settings } from "../settings.ts";
 import { Editor, type EditorHandle } from "./Editor.tsx";
 import { sample } from "./sample.ts";
+import { ExportDialog } from "../export/ExportDialog.tsx";
 
 const DRAFT = "draft";
 const FILE = "file";
@@ -46,6 +47,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
   const [file, setFile] = useState(lastFile);
   const [dirty, setDirty] = useState(() => source.current !== file.saved);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const movieRef = useRef<Movie | null>(null);
 
   const remember = (next: OpenFile) => {
@@ -161,6 +163,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
         <div className="toolbar">
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
+          <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
           <span className="nk-small">{name}{dirty ? " (changed)" : ""}</span>
           {!canUseFiles && (
             <Tooltip text="Opening and saving work in the desktop app. Here your draft is kept in the browser.">
@@ -193,6 +196,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
         <TimelineStrip movie={movie} time={time} onSeek={setTime} onPick={(target, end) => { jump(target); setTime(end); }} />
       </div>
 
+      <ExportDialog open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Leave this script?" actions={<><Button onClick={() => setConfirmOpen(false)}>Stay</Button><Button variant="primary" onClick={() => void load()}>Open another</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>

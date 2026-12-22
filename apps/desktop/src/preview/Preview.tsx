@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { CanvasRenderer, SCENE_HEIGHT, SCENE_WIDTH, hitTest, isShown, sceneBounds, stateAt, type Look, type Movie, type NodeData, type Point } from "@notes/engine";
 import type { FontLibrary } from "@notes/strokefont";
+import { drawing } from "../canvas.ts";
 import { colors, spacing } from "@notes/tokens";
 
 export interface Aids { grid: boolean; margins: boolean; centre: boolean; names: boolean; ghosts: boolean }
@@ -24,7 +25,7 @@ export function Preview({ movie, fonts, time, look, aids, onPick, onDrawn }: Pro
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<{ point: Point; node: NodeData | null } | null>(null);
   const frame = useMemo(() => (movie ? stateAt(movie, time) : null), [movie, time]);
-  const renderer = useMemo(() => (fonts ? new CanvasRenderer(canvas.current!.getContext("2d")!, fonts) : null), [fonts]);
+  const renderer = useMemo(() => (fonts ? new CanvasRenderer(canvas.current!.getContext("2d", drawing)!, fonts) : null), [fonts]);
 
   useEffect(() => {
     const el = stage.current!;

@@ -1,6 +1,8 @@
 node_modules/
 dist/
 target/
-src-tauri/gen/
+**/src-tauri/gen/
 *.log
 .env
+**/src-tauri/binaries/
+*.mp4
