@@ -1,0 +1,26 @@
+{
+  "name": "notes-studio",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @notes/desktop",
+    "app": "npm run tauri -w @notes/desktop -- dev",
+    "build": "npm run tauri -w @notes/desktop -- build",
+    "tokens": "node tools/tokens.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~5.9",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
