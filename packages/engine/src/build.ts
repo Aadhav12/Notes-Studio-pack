@@ -133,6 +133,10 @@ export class NodeHandle {
   fadeOut(seconds = 0.5, easing: Easing = "smooth") {
     return this.tween("fade out", seconds, [{ prop: "opacity", from: null, to: 0, easing }]);
   }
+  /** Blends a pen object from one of its stored shapes to another. */
+  morphTo(from: number, to: number, seconds = 1): Animation {
+    return this.tween("morph", seconds, [{ prop: "morph", from, to, easing: "linear" }]);
+  }
   fadeTo(opacity: number, seconds = 0.5, easing: Easing = "smooth") {
     return this.tween("fade", seconds, [{ prop: "opacity", from: null, to: opacity, easing }]);
   }
@@ -369,4 +373,18 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
     },
     options,
   );
+}
+
+/** Puts a node into a group after the group was made: a curve added to a graph, say. */
+export function adopt(parent: NodeHandle, child: NodeHandle): void {
+  parent.children.push(child);
+  parent.data.children.push(child.data.id);
+  child.data.parent = parent.data.id;
+  if (!parent.attached) return;
+  const attach = (n: NodeHandle) => {
+    n.attached = true;
+    n.data.born = build().clock;
+    for (const c of n.children) attach(c);
+  };
+  attach(child);
 }

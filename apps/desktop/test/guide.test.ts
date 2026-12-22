@@ -11,8 +11,12 @@ describe("the guide", () => {
     for (const name of Object.keys(studio).filter((n) => n !== "stage")) expect(written, name).toMatch(new RegExp(`\\b${name}\\b`));
   });
 
-  it("has a first script that runs", () => {
-    expect(video(guide.find((s) => s.code)!.code!).warnings).toEqual([]);
+  it("has scripts that run", () => {
+    for (const section of guide) if (section.code) expect(video(section.code).warnings, section.title).toEqual([]);
+  });
+
+  it("explains the builders", () => {
+    for (const name of ["eq", "graph"]) expect(JSON.stringify(guide)).toContain(name);
   });
 });
 

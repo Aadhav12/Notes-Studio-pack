@@ -1,10 +1,13 @@
 // Writing a library component into a script, where the cursor is.
+import { fill } from "./builders.ts";
 
 export interface Insertion {
   name: string;
   from: string;
   example: string;
   then?: string;
+  /** The statements to add, for things that are not a component with settings. */
+  lines?: string[];
   /** How much room it takes, when known. */
   size?: { w: number; h: number };
   /** Where to put it; the top left of the page otherwise. */
@@ -67,7 +70,9 @@ export function insertComponent(source: string, line: number, item: Insertion): 
   const id = `${item.name}${n}`;
   const spot = `at: [${(item.at ?? [160, 160]).join(", ")}]`;
   const props = item.example === "{}" ? `{ ${spot} }` : item.example.replace(/\s*\}$/, `, ${spot} }`);
-  const added = [`  const ${id} = ${stage}.add(${item.name}(${props}));`, `  yield* ${id}.enter();`, ...(item.then ? [`  yield* ${id}.${item.then}();`] : [])];
+  const added = item.lines
+    ? fill(item.lines, id, stage, item.at ?? [160, 160]).map((l) => `  ${l}`)
+    : [`  const ${id} = ${stage}.add(${item.name}(${props}));`, `  yield* ${id}.enter();`, ...(item.then ? [`  yield* ${id}.${item.then}();`] : [])];
   lines.splice(at, 0, ...added);
   let cursor = at + added.length;
 

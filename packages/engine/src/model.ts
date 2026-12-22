@@ -69,6 +69,8 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** Later shapes of a pen object, which the "morph" property blends between: 1 is the first of these. */
+  keys?: [number, number][][][];
   /** Not yet drawn until something writes it: the back of a card, say. */
   hidden?: boolean;
   /** A highlighter swipe: filled left to right, and drawn behind what it marks. */
@@ -79,7 +81,7 @@ export interface NodeData {
   locs: number[];
 }
 
-export type Prop = "x" | "y" | "rotation" | "scale" | "opacity" | "progress";
+export type Prop = "x" | "y" | "rotation" | "scale" | "opacity" | "progress" | "morph";
 export type Easing = "linear" | "smooth" | "out";
 
 export interface Entry {

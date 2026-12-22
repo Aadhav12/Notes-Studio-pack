@@ -12,7 +12,7 @@ const ease: Record<Easing, (t: number) => number> = {
   out: (t) => 1 - (1 - t) ** 3,
 };
 
-const PROPS: Prop[] = ["x", "y", "rotation", "scale", "opacity", "progress"];
+const PROPS: Prop[] = ["x", "y", "rotation", "scale", "opacity", "progress", "morph"];
 const EPSILON = 1e-9;
 
 export function stateAt(movie: Movie, t: number): Frame {

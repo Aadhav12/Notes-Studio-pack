@@ -86,6 +86,50 @@ declare module "@notes/studio" {
   export function polygon(points: Point[], options?: ShapeOptions): NodeHandle;
   /** Pencil shading across a box. */
   export function hatch(x: number, y: number, width: number, height: number, options?: NodeOptions & { gap?: number }): NodeHandle;
+  export interface EquationOptions extends NodeOptions { size?: number }
+  export type Equation = NodeHandle & {
+    readonly parts: { symbols: NodeHandle[] };
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+    /** Turns into another equation: symbols that stay slide to their new places. */
+    morph(tex: string, seconds?: number): Animation;
+  };
+  /** An equation in LaTeX, written by hand in reading order. */
+  export function eq(tex: string, options?: EquationOptions): Equation;
+
+  export interface GraphOptions extends NodeOptions {
+    x: [number, number];
+    y: [number, number];
+    width?: number;
+    height?: number;
+    xLabel?: string;
+    yLabel?: string;
+    /** Values to mark, or the step between marks. */
+    xTicks?: number | number[];
+    yTicks?: number | number[];
+    size?: number;
+  }
+  export interface PlotOptions { label?: string; color?: ColorRole; dashed?: boolean }
+  export interface PointOptions { label?: string; guides?: boolean }
+  export type Curve = NodeHandle & {
+    /** Slides and bends into another function, taking its label and any points on it with it. */
+    to(f: (x: number) => number, seconds?: number): Animation;
+  };
+  export type GraphPoint = NodeHandle & { readonly value: [number, number] };
+  export type Graph = NodeHandle & {
+    readonly parts: { axes: NodeHandle };
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+    plot(f: (x: number) => number, options?: PlotOptions): Curve;
+    point(x: number, y: number, options?: PointOptions): GraphPoint;
+    /** Where two curves cross. */
+    intersect(a: Curve, b: Curve, options?: PointOptions): GraphPoint;
+    intercept(curve: Curve, axis: "x" | "y", options?: PointOptions): GraphPoint;
+    /** Shading under a curve, or between two. */
+    area(f: (x: number) => number, options?: { from?: number; to?: number; below?: (x: number) => number }): NodeHandle;
+  };
+  /** Axes to plot curves and points on. */
+  export function graph(options: GraphOptions): Graph;
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;

@@ -8,6 +8,7 @@ import { AssetTile, Button, Slider, Table, TextField } from "@notes/ui";
 import { drawing } from "../canvas.ts";
 import { loadFonts } from "../fonts.ts";
 import { Builder } from "../worker/builder.ts";
+import { builderItems, fill } from "./builders.ts";
 import { detailsFor } from "./details.ts";
 import type { Insertion } from "./insert.ts";
 
@@ -16,6 +17,7 @@ interface Item extends Insertion { title: string; category: string; about: strin
 function itemsFor(saved: string[]): Item[] {
   return [
     ...saved.map((name) => ({ name, title: name, category: "Saved with this script", about: "A component you saved from a scene. Its settings are at (where it goes) and text1, text2 and so on for its text.", from: `./components/${name}`, example: "{}" })),
+    ...builderItems,
     ...library.map((e) => ({ ...e, from: "@notes/components" })),
   ];
 }
@@ -24,18 +26,20 @@ function itemsFor(saved: string[]): Item[] {
 const scriptFor = (item: Item) => `import { scene } from "@notes/studio";
 import { ${item.name} } from "${item.from}";
 export default scene("preview", function* (s) {
-  const c = s.add(${item.name}(${item.example}));
+${item.lines ? fill(item.lines, "c", "s", [160, 160]).join("\n") : `  const c = s.add(${item.name}(${item.example}));
   yield* c.enter();
-  ${item.then ? `yield* s.wait(1);\n  yield* c.${item.then}();` : ""}
+  ${item.then ? `yield* s.wait(1);\n  yield* c.${item.then}();` : ""}`}
 });`;
 
 /** The same lines a reader would write. */
 const usage = (item: Item) => [
   `import { ${item.name} } from "${item.from}";`,
   "",
-  `const c = s.add(${item.name}(${item.example === "{}" ? "{ at: [160, 160] }" : item.example.replace(/\s*\}$/, ", at: [160, 160] }")}));`,
-  "yield* c.enter();",
-  ...(item.then ? [`yield* c.${item.then}();`] : []),
+  ...(item.lines ? fill(item.lines, "c", "s", [160, 160]) : [
+    `const c = s.add(${item.name}(${item.example === "{}" ? "{ at: [160, 160] }" : item.example.replace(/\s*\}$/, ", at: [160, 160] }")}));`,
+    "yield* c.enter();",
+    ...(item.then ? [`yield* c.${item.then}();`] : []),
+  ]),
 ].join("\n");
 
 /** The part of the page the finished component covers. */
@@ -108,7 +112,7 @@ interface Props {
 export function LibraryPage({ look, saved, onInsert }: Props) {
   const [fonts, setFonts] = useState<FontLibrary | null>(null);
   const [stills, setStills] = useState<Record<string, Movie>>({});
-  const [chosen, setChosen] = useState(library[0]!.name);
+  const [chosen, setChosen] = useState(builderItems[0]!.name);
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState(false);
   const items = itemsFor(Object.keys(saved));

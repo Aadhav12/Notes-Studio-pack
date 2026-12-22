@@ -38,7 +38,8 @@ export function execute(
     const exports: Record<string, unknown> = {};
     const loaded = new Map<string, Record<string, unknown>>();
     const require = (name: string): unknown => {
-      if (name === "@notes/studio") return studio;
+      // Builders are part of the studio module; the caller supplies them, as they sit above the engine.
+      if (name === "@notes/studio") return { ...studio, ...(libraries[name] as object | undefined) };
       if (Object.hasOwn(libraries, name)) return libraries[name];
       // A saved component is run the first time something asks for it, under the same rules.
       const local = /^\.\/(?:components\/)?(\w+)(?:\.ts)?$/.exec(name)?.[1];
@@ -99,5 +100,5 @@ function finish(b: Build, name: string, end: number): Movie {
 }
 
 export function baseValue(node: Movie["nodes"][string], prop: Entry["prop"]): number {
-  return prop === "progress" ? (node.hidden ? 0 : 1) : node[prop];
+  return prop === "progress" ? (node.hidden ? 0 : 1) : prop === "morph" ? 0 : node[prop];
 }

@@ -6,6 +6,7 @@ import { compile, compilePlain } from "../../../packages/engine/src/compile.ts";
 import * as components from "../../../packages/components/src/index.ts";
 import { fonts, video } from "../../../packages/engine/test/helpers.ts";
 import { freeSpot, insertComponent } from "../src/library/insert.ts";
+import { builderItems } from "../src/library/builders.ts";
 import { sample } from "../src/editor/sample.ts";
 
 const module = (code: string) => new Function("require", "exports", "Math", "Date", "__at", code) as ScriptModule;
@@ -15,6 +16,13 @@ describe("putting a component in a script", () => {
     for (const entry of library) {
       const { source } = insertComponent(sample, 1, { ...entry, from: "@notes/components" });
       expect(() => video(source), entry.name).not.toThrow();
+    }
+  });
+
+  it("gives a script that runs, for every builder, twice over", () => {
+    for (const item of builderItems) {
+      const once = insertComponent(sample, 1, item);
+      expect(() => video(insertComponent(once.source, once.line, item).source), item.name).not.toThrow();
     }
   });
 

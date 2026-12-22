@@ -64,7 +64,7 @@ export class CanvasRenderer implements Renderer {
     const children = node.children.map((id) => movie.nodes[id]!);
     for (const child of children) if (child.swipe) this.node(movie, frame, child, look, alpha, scale);
     if (node.swipe) this.swipe(node, s.progress, look);
-    else if (node.strokes || node.text) this.draw(node, s.progress, look, scale);
+    else if (node.strokes || node.text) this.draw(node, s.progress, look, scale, s.morph);
     for (const child of children) if (!child.swipe) this.node(movie, frame, child, look, alpha, scale);
     ctx.restore();
   }
@@ -78,19 +78,20 @@ export class CanvasRenderer implements Renderer {
     return path;
   }
 
-  private draw(node: NodeData, progress: number, look: Look, scale: number): void {
+  private draw(node: NodeData, progress: number, look: Look, scale: number, morph = 0): void {
     const ctx = this.ctx;
+    const shaped = node.keys && morph > 0 ? blend([node.strokes!, ...node.keys], morph) : null;
     if (node.fill && node.strokes && progress > 0) {
       ctx.save();
       ctx.globalAlpha *= progress;
       ctx.fillStyle = roleColor(node.fill, look.paper, look.pen);
-      for (const stroke of node.strokes) {
+      for (const stroke of shaped ?? node.strokes) {
         trace(ctx, stroke);
         ctx.fill();
       }
       ctx.restore();
     }
-    const timedPath = this.path(node);
+    const timedPath = shaped ? timed(shapePath(shaped)) : this.path(node);
     this.textMarks(node, timedPath, progress, look);
     const color = roleColor(node.color, look.paper, look.pen);
     // One pen: scaling an object must not thicken its lines.
@@ -156,4 +157,14 @@ function trace(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
   ctx.beginPath();
   ctx.moveTo(stroke[0]![0], stroke[0]![1]);
   for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i]![0], stroke[i]![1]);
+}
+
+/** The shape `at` steps along a list of shapes that have the same strokes and points. */
+function blend(shapes: Stroke[][], at: number): Stroke[] {
+  const i = Math.min(shapes.length - 1, Math.max(0, Math.floor(at))), t = at - i;
+  const a = shapes[i]!, b = shapes[i + 1] ?? a;
+  return a.map((stroke, s) => stroke.map(([x, y], p) => {
+    const q = b[s]?.[p] ?? [x, y];
+    return [x + (q[0] - x) * t, y + (q[1] - y) * t];
+  }));
 }

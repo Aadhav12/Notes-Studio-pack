@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 4 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 5 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -44,6 +44,18 @@ mark to show it literally.
 Simpler than they will be: the equation is one fraction, charts have no automatic ticks, and molecules
 take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector panel is not built.
 
+## Builders
+
+`eq()` and `graph()` are imported from `@notes/studio`; the Guide tab has a worked script for each.
+
+- **Equations:** KaTeX does the layout and its boxes are read without a browser. Every symbol is drawn
+  with the pen, in reading order. Greek and maths signs are hand-written centre lines in
+  `packages/builders/src/symbols.ts`; letters and digits come from Notes Hand. `morph()` slides symbols
+  that stay. Very tall brackets and stretchy marks (underbrace, long arrows) are refused with a message.
+  This relies on KaTeX's internal `__renderToHTMLTree`, so upgrade KaTeX with the tests.
+- **Graphs:** `curve.to(f)` moves a curve with its label, guides and crossing points. Shading does not
+  move, and axis ranges and ticks are fixed once made.
+
 ## Guide
 
 The **Guide** tab explains how to use the app. Its text is `apps/desktop/src/guide/content.ts`; update it in
@@ -57,6 +69,7 @@ every phase. The window opens maximized and F11 makes it full screen.
 | `packages/engine` | scene model, timeline, `stateAt`, compile step, pen geometry, canvas renderer |
 | `packages/strokefont` | stroke-font format, HarfBuzz shaping, cut-for-size table |
 | `packages/tokens` | generated from `design/tokens.json` |
+| `packages/builders` | equation and graph builders |
 | `packages/components` | the components a script can import |
 | `packages/ui` | the Notes Kit controls |
 

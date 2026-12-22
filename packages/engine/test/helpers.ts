@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "../../strokefont/src/index.ts";
 import { compile } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
+import { eq, graph } from "../../builders/src/index.ts";
 import * as components from "../../components/src/index.ts";
 
 export const fonts = new FontLibrary();
@@ -16,5 +17,5 @@ for (const [family, list] of Object.entries(cuts))
 export function video(source: string) {
   const compiled = compile(source);
   const module = new Function("require", "exports", "Math", "Date", "__at", compiled.code) as ScriptModule;
-  return execute(module, compiled.locs, fonts, { "@notes/components": components });
+  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph }, "@notes/components": components });
 }

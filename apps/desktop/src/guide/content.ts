@@ -79,6 +79,42 @@ export default scene("My first video", function* (s) {
     text: ["The boxes above the preview show a grid, margins, the centre, object names, and ghosts of where moving things end up. Point at the picture to read coordinates; click an object to jump to its line."],
   },
   {
+    title: "Equations",
+    text: [
+      "eq takes LaTeX and writes it by hand, symbol by symbol, in reading order. Use String.raw so that backslashes stay as they are.",
+      "morph changes it into another equation: symbols that stay slide across, the rest fade out or are written. Most school maths works; very tall brackets and stretchy marks such as underbraces do not yet.",
+    ],
+    code: `import { scene, eq, wait } from "@notes/studio";
+
+export default scene("Quadratic", function* (s) {
+  const e = s.add(eq(String.raw\`x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}\`, { at: [500, 400], size: 80 }));
+  yield* e.enter();
+  yield* wait(2);
+});`,
+  },
+  {
+    title: "Graphs",
+    text: [
+      "graph makes axes from the x and y ranges you give it. Then add to it: plot for a curve, point, intersect for where two curves cross, intercept for where one meets an axis, and area for shading.",
+      "curve.to(newFunction, seconds) moves a curve. Its label and any crossing points on it move with it. Shading stays where it was drawn.",
+    ],
+    code: `import { scene, graph, wait } from "@notes/studio";
+
+export default scene("Supply shift", function* (s) {
+  const g = s.add(graph({ x: [0, 10], y: [0, 10], xLabel: "Quantity", yLabel: "Price", at: [480, 220] }));
+  yield* g.enter();
+  const demand = g.plot((q) => 9 - 0.8 * q, { label: "D", color: "text" });
+  const supply = g.plot((q) => 1 + 0.8 * q, { label: "S" });
+  yield* demand.write();
+  yield* supply.write();
+  const e = g.intersect(demand, supply, { label: "E", guides: true });
+  yield* e.write();
+  yield* wait(1);
+  yield* supply.to((q) => 3 + 0.8 * q, 2);
+  yield* wait(2);
+});`,
+  },
+  {
     title: "Components",
     text: [
       "The Library tab shows all of them drawing, with their code and settings. Add to my scene writes one in after the statement your cursor is in.",
