@@ -1,0 +1,78 @@
+// A built video as plain data: it is made in a worker and read by the renderer.
+import type { ColorRole } from "@notes/tokens";
+import type { FontFamily } from "@notes/strokefont/cuts.ts";
+import type { Point, Stroke } from "./pen.ts";
+
+export const SCENE_WIDTH = 1920;
+export const SCENE_HEIGHT = 1080;
+/** Body text size in scene units; the pen width follows from it. */
+export const BODY_SIZE = 38;
+
+export type NodeKind = "group" | "path" | "text" | "mask" | "image";
+
+export interface Bounds { x: number; y: number; w: number; h: number }
+
+export interface Glyph { id: number; x: number; y: number; advance: number }
+
+export interface TextData {
+  family: FontFamily;
+  weight: number;
+  size: number;
+  value: string;
+  glyphs: Glyph[];
+}
+
+export interface NodeData {
+  id: string;
+  kind: NodeKind;
+  name: string;
+  parent: string | null;
+  children: string[];
+  x: number;
+  y: number;
+  rotation: number;
+  scale: number;
+  /** Centre of rotation and scale, in the node's own coordinates. */
+  anchor: Point;
+  opacity: number;
+  color: ColorRole;
+  seed: string;
+  /** Extent of the node's own content, in its own coordinates. */
+  bounds: Bounds;
+  strokes?: Stroke[];
+  fill?: ColorRole;
+  text?: TextData;
+  born: number;
+  /** Source locations (indexes into Movie.locs) that created this node. */
+  locs: number[];
+}
+
+export type Prop = "x" | "y" | "rotation" | "scale" | "opacity" | "progress";
+export type Easing = "linear" | "smooth" | "out";
+
+export interface Entry {
+  start: number;
+  duration: number;
+  node: string;
+  prop: Prop;
+  from: number;
+  to: number;
+  easing: Easing;
+  effect: string;
+  /** Innermost call first. */
+  locs: number[];
+}
+
+export interface Loc { line: number; endLine: number; column: number }
+
+export interface Movie {
+  name: string;
+  nodes: Record<string, NodeData>;
+  roots: string[];
+  entries: Entry[];
+  locs: Loc[];
+  /** The time on the clock when a call that made a node or animation ran. */
+  marks: { loc: number; time: number }[];
+  duration: number;
+  warnings: string[];
+}

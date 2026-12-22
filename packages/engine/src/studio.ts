@@ -1,0 +1,106 @@
+// The module a script sees as "@notes/studio". Keep studio.d.ts in step with it.
+import type { ColorRole } from "@notes/tokens";
+import { Animation, NodeHandle, build, checkedGap, textNode, waitFor, type NodeOptions, type Playable, type TextOptions } from "./build.ts";
+import { arrow as penArrow, box, line as penLine, ring, smooth, type Point, type Stroke } from "./pen.ts";
+import { random } from "./random.ts";
+import { BODY_SIZE, type Bounds } from "./model.ts";
+
+export { align, distribute, stack, grid, nextTo } from "./layout.ts";
+export { random };
+
+export interface Stage {
+  /** Puts a node on screen from this moment. */
+  add<T extends NodeHandle>(node: T): T;
+  wait(seconds: number): Animation;
+  readonly time: number;
+}
+
+export interface SceneDefinition {
+  name: string;
+  options: { beats?: Record<string, number> };
+  body: (s: Stage) => Generator<Animation, unknown, unknown>;
+}
+
+export function scene(name: string, body: SceneDefinition["body"], options: SceneDefinition["options"] = {}): SceneDefinition {
+  return { name, body, options };
+}
+
+export function stage(): Stage {
+  const add = (node: NodeHandle) => {
+    const b = build();
+    if (!(node instanceof NodeHandle)) throw new Error("s.add() needs a node, such as text() or rect()");
+    if (node.attached) throw new Error(`"${node.data.name}" has already been added`);
+    const attach = (n: NodeHandle) => {
+      n.attached = true;
+      n.data.born = b.clock;
+      for (const id of n.data.children) attach(b.nodes.get(id)!);
+    };
+    attach(node);
+    b.added.push(node);
+    return node;
+  };
+  return { add: add as Stage["add"], wait: waitFor, get time() { return build().clock; } };
+}
+
+export const text = (value: string, options: TextOptions = {}) => textNode(String(value), options, { size: BODY_SIZE, family: "hand", lineHeight: 1.25, name: "text" });
+export const title = (value: string, options: TextOptions = {}) => textNode(String(value), { color: "ink", ...options }, { size: 100, family: "caps", lineHeight: 1, name: "title" });
+
+export interface ShapeOptions extends NodeOptions {
+  /** Fill closed shapes with this colour role, usually "tint". */
+  fill?: ColorRole;
+}
+
+/** Makes a pen node from points given in scene coordinates; `at`, if given, moves it. */
+function shape(name: string, content: string, options: ShapeOptions, make: (seed: string) => Stroke[]): NodeHandle {
+  // The seed depends on content only, so the same shape wobbles the same way.
+  const strokes = make(`${name} ${content}`);
+  const xs = strokes.flatMap((s) => s.map((p) => p[0])), ys = strokes.flatMap((s) => s.map((p) => p[1]));
+  const bounds: Bounds = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  return new NodeHandle({ kind: "path", content: `${name} ${content}`, name, bounds, strokes, fill: options.fill, color: "text" }, options);
+}
+
+export const line = (from: Point, to: Point, options: ShapeOptions = {}) =>
+  shape("line", `${from} ${to}`, options, (seed) => [penLine(random(seed), from, to)]);
+
+export const rect = (x: number, y: number, width: number, height: number, options: ShapeOptions = {}) =>
+  shape("rect", `${x} ${y} ${width} ${height}`, options, (seed) => [box(random(seed), x, y, width, height)]);
+
+export const circle = (center: Point, radius: number, options: ShapeOptions = {}) =>
+  shape("circle", `${center} ${radius}`, options, (seed) => [ring(random(seed), center[0], center[1], radius)]);
+
+export const arrow = (points: Point[], options: ShapeOptions = {}) => {
+  if (points.length < 2) throw new Error("arrow() needs at least two points");
+  return shape("arrow", points.join(" "), { color: "ink", ...options }, (seed) => penArrow(random(seed), points, 20));
+};
+
+/** A free pen line through the points. */
+export const path = (points: Point[], options: ShapeOptions & { closed?: boolean } = {}) => {
+  if (points.length < 2) throw new Error("path() needs at least two points");
+  return shape("path", `${points.join(" ")} ${!!options.closed}`, options, () => [smooth(points, options.closed)]);
+};
+
+export function group(children: NodeHandle[], options: NodeOptions = {}): NodeHandle {
+  for (const child of children) {
+    if (child.attached) throw new Error(`Put "${child.data.name}" in its group before adding it`);
+  }
+  return new NodeHandle({ kind: "group", content: children.map((c) => c.data.id).join(" "), name: "group", bounds: { x: 0, y: 0, w: 0, h: 0 } }, options, children);
+}
+
+export const all = (...children: Playable[]) => new Animation({ type: "all", children });
+export const sequence = (...children: Playable[]) => new Animation({ type: "sequence", children });
+export const stagger = (gap: number, ...children: Playable[]) => new Animation({ type: "stagger", gap: checkedGap(gap), children });
+export const wait = waitFor;
+
+/** Plays `body(0)`, `body(1)`, ... one after another. */
+export const loop = (times: number, body: (i: number) => Playable) => {
+  if (!Number.isInteger(times) || times < 0 || times > 1000) throw new Error("loop() takes a whole number of times, up to 1000");
+  return sequence(...Array.from({ length: times }, (_, i) => body(i)));
+};
+
+/** Waits until a narration word is spoken. Until narration is imported, times come from scene options. */
+export function beat(word: string): Animation {
+  const b = build();
+  const time = b.beats[word];
+  if (time === undefined) b.warnings.push(`beat("${word}") has no time yet, so it does not wait`);
+  return new Animation({ type: "until", time: time ?? 0 });
+}

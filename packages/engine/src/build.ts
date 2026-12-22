@@ -1,0 +1,279 @@
+// What a script talks to while it runs: nodes, animations and the clock. Nothing is drawn here.
+import type { ColorRole } from "@notes/tokens";
+import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
+import type { FontLibrary } from "@notes/strokefont/font.ts";
+import { hash } from "./random.ts";
+import type { Point } from "./pen.ts";
+import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop } from "./model.ts";
+
+const MAX_ENTRIES = 20000;
+const MAX_NODES = 5000;
+
+export class Build {
+  nodes = new Map<string, NodeHandle>();
+  added: NodeHandle[] = [];
+  entries: (Omit<Entry, "from"> & { from: number | null })[] = [];
+  marks: Movie["marks"] = [];
+  warnings: string[] = [];
+  beats: Record<string, number> = {};
+  clock = 0;
+  lastLoc: number | null = null;
+  private counts = new Map<string, number>();
+
+  constructor(readonly fonts: FontLibrary, readonly locs: Loc[]) {}
+
+  /** Ids come from content, not line numbers, so editing elsewhere does not change any wobble. */
+  id(kind: NodeKind, content: string): string {
+    if (this.nodes.size >= MAX_NODES) throw new Error(`A scene can have at most ${MAX_NODES} objects`);
+    const key = `${kind}-${hash(content).toString(36)}`;
+    const n = this.counts.get(key) ?? 0;
+    this.counts.set(key, n + 1);
+    return `${key}-${n}`;
+  }
+
+  push(entry: (typeof this.entries)[number]): void {
+    if (this.entries.length >= MAX_ENTRIES) throw new Error(`A scene can have at most ${MAX_ENTRIES} animations (is a loop running away?)`);
+    this.entries.push(entry);
+  }
+}
+
+let current: Build | null = null;
+export function build(): Build {
+  if (!current) throw new Error("This can only be called while a scene is running");
+  return current;
+}
+export function setBuild(next: Build | null): void {
+  current = next;
+}
+
+export interface NodeOptions {
+  /** Position of the node's top left, in scene units. */
+  at?: Point;
+  color?: ColorRole;
+  opacity?: number;
+  rotation?: number;
+  scale?: number;
+  /** Shown by the layout aids. */
+  name?: string;
+}
+
+export type NodeInit = Pick<NodeData, "kind" | "bounds"> & Partial<Pick<NodeData, "strokes" | "fill" | "text" | "color">> & { content: string; name: string };
+
+export class NodeHandle {
+  readonly data: NodeData;
+  attached = false;
+  readonly locs: number[] = [];
+
+  constructor(init: NodeInit, options: NodeOptions, children: NodeHandle[] = []) {
+    const b = build();
+    const id = b.id(init.kind, init.content);
+    const bounds = children.length ? union(children.map((c) => c.box())) : init.bounds;
+    this.data = {
+      id, kind: init.kind, name: options.name ?? init.name, parent: null, children: children.map((c) => c.data.id),
+      x: options.at?.[0] ?? 0, y: options.at?.[1] ?? 0,
+      rotation: options.rotation ?? 0, scale: options.scale ?? 1,
+      anchor: [bounds.x + bounds.w / 2, bounds.y + bounds.h / 2],
+      opacity: options.opacity ?? 1, color: options.color ?? init.color ?? "text",
+      seed: id, bounds, strokes: init.strokes, fill: init.fill, text: init.text,
+      born: 0, locs: this.locs,
+    };
+    for (const child of children) child.data.parent = id;
+    b.nodes.set(id, this);
+  }
+
+  /** Extent in the parent's coordinates, ignoring rotation. */
+  box(): Bounds {
+    const { x, y, scale, anchor: [ax, ay], bounds: r } = this.data;
+    return { x: x + ax + (r.x - ax) * scale, y: y + ay + (r.y - ay) * scale, w: r.w * scale, h: r.h * scale };
+  }
+
+  get width(): number { return this.box().w; }
+  get height(): number { return this.box().h; }
+
+  private tween(effect: string, seconds: number, parts: Part[]): Animation {
+    return new Animation({ type: "tween", node: this, effect, seconds: checkSeconds(seconds), parts });
+  }
+
+  /** Draw on. Text wipes on letter by letter; pen paths follow the pen. */
+  write(seconds = 1, easing: Easing = "linear") {
+    return this.tween("write", seconds, [{ prop: "progress", from: 0, to: 1, easing }]);
+  }
+  erase(seconds = 1, easing: Easing = "linear") {
+    return this.tween("erase", seconds, [{ prop: "progress", from: 1, to: 0, easing }]);
+  }
+  fadeIn(seconds = 0.5, easing: Easing = "smooth") {
+    return this.tween("fade in", seconds, [{ prop: "opacity", from: 0, to: this.data.opacity, easing }]);
+  }
+  fadeOut(seconds = 0.5, easing: Easing = "smooth") {
+    return this.tween("fade out", seconds, [{ prop: "opacity", from: null, to: 0, easing }]);
+  }
+  moveTo(to: Point, seconds = 1, easing: Easing = "smooth") {
+    return this.tween("move", seconds, [{ prop: "x", from: null, to: to[0], easing }, { prop: "y", from: null, to: to[1], easing }]);
+  }
+  scaleTo(to: number, seconds = 1, easing: Easing = "smooth") {
+    return this.tween("scale", seconds, [{ prop: "scale", from: null, to, easing }]);
+  }
+  rotateTo(degrees: number, seconds = 1, easing: Easing = "smooth") {
+    return this.tween("rotate", seconds, [{ prop: "rotation", from: null, to: degrees, easing }]);
+  }
+}
+
+export function union(boxes: Bounds[]): Bounds {
+  if (!boxes.length) return { x: 0, y: 0, w: 0, h: 0 };
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+}
+
+function checkSeconds(s: number): number {
+  if (!Number.isFinite(s) || s < 0) throw new Error(`A duration must be a number of seconds, 0 or more (got ${s})`);
+  return s;
+}
+
+interface Part { prop: Prop; from: number | null; to: number; easing: Easing }
+
+type Spec =
+  | { type: "tween"; node: NodeHandle; effect: string; seconds: number; parts: Part[] }
+  | { type: "wait"; seconds: number }
+  | { type: "until"; time: number }
+  | { type: "all"; children: Playable[] }
+  | { type: "stagger"; gap: number; children: Playable[] }
+  | { type: "sequence"; children: Playable[] };
+
+export type Playable = Animation | Generator<Animation, unknown, unknown>;
+
+/** A description of something that takes time. `yield*` it to put it on the timeline. */
+export class Animation {
+  readonly locs: number[] = [];
+  constructor(readonly spec: Spec) {}
+  *[Symbol.iterator](): Generator<Animation, void, unknown> {
+    yield this;
+  }
+}
+
+export function checkedGap(gap: number): number {
+  return checkSeconds(gap);
+}
+export const waitFor = (seconds: number) => new Animation({ type: "wait", seconds: checkSeconds(seconds) });
+
+/** Plays `item` from time `start` and returns when it ends. */
+export function run(item: Playable, start: number, outer: number[] = []): number {
+  const b = build();
+  if (item instanceof Animation) {
+    const locs = [...new Set([...item.locs, ...outer])];
+    const spec = item.spec;
+    switch (spec.type) {
+      case "tween": {
+        if (!spec.node.attached) b.warnings.push(`"${spec.node.data.name}" is animated but was never added with s.add()`);
+        for (const part of spec.parts) b.push({ start, duration: spec.seconds, node: spec.node.data.id, effect: spec.effect, locs, ...part });
+        return start + spec.seconds;
+      }
+      case "wait":
+        return start + spec.seconds;
+      case "until":
+        return Math.max(start, spec.time);
+      case "all":
+        return Math.max(start, ...spec.children.map((c) => run(c, start, locs)));
+      case "stagger":
+        return Math.max(start, ...spec.children.map((c, i) => run(c, start + i * spec.gap, locs)));
+      case "sequence":
+        return spec.children.reduce((t, c) => run(c, t, locs), start);
+    }
+  }
+  if (typeof item?.next !== "function") throw new Error("Only animations and generators can be played (did a function return nothing?)");
+  let time = start;
+  for (let steps = 0; ; steps++) {
+    if (steps > MAX_ENTRIES) throw new Error("A scene yielded too many steps (is a loop running away?)");
+    b.clock = time;
+    const next = item.next();
+    if (next.done) return time;
+    time = run(next.value, time, outer);
+  }
+}
+
+/** Called by compiled scripts around every call, to remember where nodes and animations came from. */
+export function at<T>(loc: number, value: T): T {
+  const b = current;
+  if (!b) return value;
+  b.lastLoc = loc;
+  if (value instanceof NodeHandle || value instanceof Animation) {
+    if (!value.locs.includes(loc)) value.locs.push(loc);
+    b.marks.push({ loc, time: b.clock });
+  } else if (isGenerator(value)) {
+    return tagged(loc, value) as T;
+  }
+  return value;
+}
+
+/** Runs before the call itself, so an error thrown inside it is reported on the right line. */
+at.enter = (loc: number): number => {
+  if (current) current.lastLoc = loc;
+  return loc;
+};
+
+const isGenerator = (v: unknown): v is Generator<unknown, unknown, unknown> =>
+  !!v && typeof (v as Generator).next === "function" && typeof (v as Generator)[Symbol.iterator] === "function";
+
+/** Passes a helper's animations through, marking each with the line that called the helper. */
+function* tagged(loc: number, inner: Generator<unknown, unknown, unknown>): Generator<unknown, unknown, unknown> {
+  let sent: unknown;
+  for (;;) {
+    const step = inner.next(sent);
+    if (step.done) return step.value;
+    if (step.value instanceof Animation && !step.value.locs.includes(loc)) step.value.locs.push(loc);
+    sent = yield step.value;
+  }
+}
+
+export interface TextOptions extends NodeOptions {
+  size?: number;
+  family?: FontFamily;
+  /** Wrap to this width. */
+  width?: number;
+  align?: "left" | "center" | "right";
+  lineHeight?: number;
+}
+
+/** Lays out text with its top left at the node's origin. */
+export function textNode(value: string, options: TextOptions, defaults: { size: number; family: FontFamily; lineHeight: number; name: string }): NodeHandle {
+  const b = build();
+  const size = options.size ?? defaults.size, family = options.family ?? defaults.family;
+  const lineHeight = (options.lineHeight ?? defaults.lineHeight) * size;
+  const weight = pickCut(family, size, BODY_SIZE);
+  const font = b.fonts.get(family, weight);
+  const scale = size / font.unitsPerEm;
+  const shown = family === "caps" ? value.toUpperCase() : value;
+  const measure = (s: string) => font.shape(s).advance * scale;
+
+  const lines: string[] = [];
+  for (const paragraph of shown.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && options.width && measure(next) > options.width) {
+        lines.push(line);
+        line = word;
+      } else line = next;
+    }
+    lines.push(line);
+  }
+
+  const shaped = lines.map((line) => font.shape(line));
+  const widest = Math.max(0, ...shaped.map((s) => s.advance * scale));
+  const boxWidth = options.width ?? widest;
+  const half = (lineHeight - (font.ascender - font.descender) * scale) / 2;
+  const glyphs = shaped.flatMap((line, row) => {
+    const free = boxWidth - line.advance * scale;
+    const x0 = options.align === "center" ? free / 2 : options.align === "right" ? free : 0;
+    const baseline = row * lineHeight + half + font.ascender * scale;
+    return line.glyphs.map((g) => ({ id: g.id, x: x0 + g.x * scale, y: baseline - g.y * scale, advance: g.advance * scale }));
+  });
+
+  return new NodeHandle(
+    {
+      kind: "text", content: `${family} ${size} ${value}`, name: defaults.name,
+      bounds: { x: 0, y: 0, w: boxWidth, h: lines.length * lineHeight },
+      text: { family, weight, size, value, glyphs },
+    },
+    options,
+  );
+}

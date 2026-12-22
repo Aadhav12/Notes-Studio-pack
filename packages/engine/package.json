@@ -1,1 +1,1 @@
-{ "name": "@notes/engine", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./*": "./src/*" } }
+{"name":"@notes/engine","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts","./*":"./src/*"},"peerDependencies":{"typescript":"~5.9"}}

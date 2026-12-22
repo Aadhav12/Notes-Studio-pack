@@ -2,6 +2,8 @@
 name = "notes-studio"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.91"
+resolver = "3"
 
 [lib]
 name = "notes_studio_lib"
