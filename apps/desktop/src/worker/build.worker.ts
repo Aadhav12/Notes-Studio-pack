@@ -2,13 +2,17 @@
 import { compile, compilePlain } from "@notes/engine/compile.ts";
 import { execute, ScriptError, type ScriptModule } from "@notes/engine/execute.ts";
 import * as components from "@notes/components";
-import { curly, eq, graph, lewis, molecule, setChemistry } from "@notes/builders";
+import { circuit, curly, diagram, eq, graph, lanes, layoutsWanted, lewis, map, molecule, setChemistry, setMapData, solveLayouts, type Atlas } from "@notes/builders";
+import ELK from "elkjs/lib/elk.bundled.js";
+import atlas from "world-atlas/countries-50m.json";
 import { loadChemistry } from "../chemistry.ts";
 import { loadFonts, loadMathFonts } from "../fonts.ts";
 import type { BuildReply, BuildRequest } from "./protocol.ts";
 
 const reply = (message: BuildReply) => self.postMessage(message);
 const fonts = Promise.all([loadFonts(), loadMathFonts(), loadChemistry().then(setChemistry)]).then(([library]) => library);
+const elk = new ELK();
+setMapData(atlas as unknown as Atlas);
 void fonts.then(() => reply({ type: "ready" }));
 
 /** A module from a blob URL, so the page needs no permission to eval. */
@@ -21,7 +25,7 @@ async function load(code: string): Promise<ScriptModule> {
   }
 }
 
-self.onmessage = async ({ data: { id, source, modules, assets } }: MessageEvent<BuildRequest>) => {
+self.onmessage = async ({ data: { id, source, modules, assets, narration } }: MessageEvent<BuildRequest>) => {
   try {
     const library = await fonts;
     const started = performance.now();
@@ -36,7 +40,13 @@ self.onmessage = async ({ data: { id, source, modules, assets } }: MessageEvent<
       saved[name] = await load(part.code);
     }
     const compiledAt = performance.now();
-    const movie = execute(module, compiled.locs, library, { "@notes/studio": { eq, graph, molecule, lewis, curly }, "@notes/components": components }, saved, assets);
+    const run = () => execute(module, compiled.locs, library, { "@notes/studio": { eq, graph, molecule, lewis, curly, lanes, diagram, map, circuit }, "@notes/components": components }, saved, assets, narration);
+    let movie = run();
+    // A new diagram is laid out, then the script runs again with the real positions.
+    if (layoutsWanted()) {
+      await solveLayouts(elk);
+      movie = run();
+    }
     reply({ type: "built", id, movie, compileMs: compiledAt - started, runMs: performance.now() - compiledAt });
   } catch (error) {
     reply({ type: "failed", id, message: error instanceof Error ? error.message : String(error), line: error instanceof ScriptError ? error.line : null });

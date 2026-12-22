@@ -1,1 +1,1 @@
-{"name":"@notes/builders","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts"},"dependencies":{"@rdkit/rdkit":"^2026.9.3","katex":"^0.16.0"}}
+{"name":"@notes/builders","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts"},"dependencies":{"@rdkit/rdkit":"^2026.9.3","d3-geo":"^3.1.2","elkjs":"^0.12.2","katex":"^0.16.0","world-atlas":"^2.0.2"},"devDependencies":{"@types/d3-geo":"^3.1.1"}}

@@ -178,6 +178,37 @@ declare module "@notes/studio" {
   export function lewis(smiles: string, options?: LewisOptions): Molecule;
   /** A mechanism arrow between atoms, bonds or lone pairs. */
   export function curly(from: NodeHandle, to: NodeHandle, options?: { half?: boolean; side?: "left" | "right"; color?: ColorRole }): NodeHandle;
+  export interface LanesOptions extends NodeOptions {
+    from: number;
+    to: number;
+    lanes: { name: string; events: { at: number; to?: number; text?: string }[] }[];
+    width?: number;
+    step?: number;
+  }
+  /** A timeline with a row for each thing followed. */
+  export function lanes(options: LanesOptions): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; readonly parts: { axis: NodeHandle; lanes: NodeHandle[][] } };
+  export interface DiagramOptions extends NodeOptions {
+    /** [from, to] or [from, to, label]. */
+    links: ([string, string] | [string, string, string])[];
+    boxes?: Record<string, string>;
+    direction?: "right" | "down";
+  }
+  /** Boxes joined by arrows, laid out for you. */
+  export function diagram(options: DiagramOptions): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; box(name: string): NodeHandle; link(from: string, to: string): NodeHandle };
+  export interface MapOptions extends NodeOptions {
+    width?: number;
+    height?: number;
+    focus?: string[];
+    highlight?: string[];
+    markers?: { at: [number, number]; text?: string }[];
+    routes?: { from: [number, number]; to: [number, number] }[];
+    projection?: "equal" | "mercator" | "globe";
+  }
+  /** A map of the world's countries. Places are [longitude, latitude]. */
+  export function map(options?: MapOptions): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; place(at: [number, number]): Point; readonly parts: { land: NodeHandle; shaded: NodeHandle[]; markers: NodeHandle[]; routes: NodeHandle[] } };
+  export type PartKind = "wire" | "resistor" | "capacitor" | "inductor" | "battery" | "source" | "lamp" | "switch" | "diode" | "ammeter" | "voltmeter" | "ground";
+  /** Components between points of a grid. */
+  export function circuit(options: NodeOptions & { parts: [PartKind, [number, number], [number, number], string?][]; unit?: number }): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; part(ref: number | string): NodeHandle };
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;

@@ -12,13 +12,14 @@ describe("the guide", () => {
   });
 
   it("has scripts that run", () => {
+    const narration = { words: [{ text: "Mirror", start: 1, end: 1.4 }, { text: "hands.", start: 3, end: 3.5 }], duration: 5 };
     // The ids a reader would have imported.
     const sample = (id: string, kind: "line" | "photo") => ({ id, name: id, kind, tags: [], width: 400, height: 300, original: "original.png", strokes: [[[0, 0], [400, 300]] as [number, number][]] });
-    for (const section of guide) if (section.code) expect(video(section.code, { heart: sample("heart", "line"), pasteur: sample("pasteur", "photo") }).warnings, section.title).toEqual([]);
+    for (const section of guide) if (section.code) expect(video(section.code, { heart: sample("heart", "line"), pasteur: sample("pasteur", "photo") }, section.code.includes("beat(") ? narration : null).warnings, section.title).toEqual([]);
   });
 
   it("explains the builders", () => {
-    for (const name of ["eq", "graph", "molecule", "lewis", "curly"]) expect(JSON.stringify(guide)).toContain(name);
+    for (const name of ["eq", "graph", "molecule", "lewis", "curly", "lanes", "diagram", "map", "circuit"]) expect(JSON.stringify(guide)).toContain(name);
   });
 });
 

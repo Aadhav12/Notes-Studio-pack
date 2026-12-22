@@ -10,9 +10,10 @@ type State = { type: "setup" } | { type: "running"; done: number; total: number 
 const rates = ["24", "25", "30", "60"] as const;
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 
-export function ExportDialog({ open, movie, look, images, onClose }: { images: ReadonlyMap<string, ImageBitmap>; open: boolean; movie: Movie | null; look: Look; onClose: () => void }) {
+export function ExportDialog({ open, movie, look, images, narration, onClose }: { narration: string | null; images: ReadonlyMap<string, ImageBitmap>; open: boolean; movie: Movie | null; look: Look; onClose: () => void }) {
   const [fps, setFps] = useState<(typeof rates)[number]>("30");
-  const [audio, setAudio] = useState<string | null>(null);
+  const [audio, setAudio] = useState<string | null>(narration);
+  useEffect(() => setAudio(narration), [narration]);
   const [state, setState] = useState<State>({ type: "setup" });
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);

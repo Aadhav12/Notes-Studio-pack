@@ -15,6 +15,8 @@ import { Editor, type EditorHandle } from "./Editor.tsx";
 import { sample } from "./sample.ts";
 import type { AssetLibrary } from "../assets/useAssets.ts";
 import { ExportDialog } from "../export/ExportDialog.tsx";
+import { useNarration } from "../narration/useNarration.ts";
+import { NarrationDialog } from "../narration/NarrationDialog.tsx";
 
 const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async".split(" "));
 const DRAFT = "draft";
@@ -62,6 +64,11 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const [saved, setSaved] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [naming, setNaming] = useState<{ name: string; problem: string } | null>(null);
+  const [narrating, setNarrating] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const audio = useRef<HTMLAudioElement>(null);
+  const narration = useNarration(useCallback((e: unknown) => setError({ line: null, message: e instanceof Error ? e.message : String(e) }), []));
+  const { recording, open: openNarration } = narration;
 
   /** Reads the components next to a script and builds again with them. */
   const useComponents = useCallback(async (path: string | null) => {
@@ -71,7 +78,8 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     setSaved(found);
     onSaved(found);
     builder.current!.build(source.current);
-  }, [onSaved, onFile]);
+    await openNarration(path);
+  }, [onSaved, onFile, openNarration]);
 
 
   const remember = (next: OpenFile) => {
@@ -103,6 +111,32 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     builder.current!.assets = assets.data;
     builder.current!.build(source.current);
   }, [assets.data]);
+
+  useEffect(() => {
+    builder.current!.narration = recording && { words: recording.words, duration: recording.duration };
+    builder.current!.build(source.current);
+  }, [recording]);
+
+  // While the recording plays, the picture follows it.
+  useEffect(() => {
+    if (!playing) return;
+    const player = audio.current!;
+    let frame = 0;
+    const follow = () => {
+      setTime(player.currentTime);
+      frame = requestAnimationFrame(follow);
+    };
+    frame = requestAnimationFrame(follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      player.pause();
+    };
+  }, [playing]);
+  const play = () => {
+    const player = audio.current!;
+    player.currentTime = time < player.duration - 0.05 ? time : 0;
+    void player.play().then(() => setPlaying(true)).catch(fail);
+  };
 
   /** Called once the new still is on the canvas. */
   const onDrawn = useCallback(() => {
@@ -237,6 +271,8 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
           <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
+          <Button onClick={() => { setPlaying(false); setNarrating(true); }}>Narration</Button>
+          {recording?.url && <Button onClick={() => (playing ? setPlaying(false) : play())}>{playing ? "Stop" : "Play"}</Button>}
           {picked.length > 0 && (
             <Button onClick={() => setNaming({ name: "", problem: "" })} disabled={!canUseFiles || !file.path}>
               Save {picked.length} as component
@@ -272,14 +308,16 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
 
       <div className="timeline-row">
         <Divider />
-        <TimelineStrip movie={movie} time={time} onSeek={setTime} onPick={(target, end) => { jump(target); setTime(end); }} />
+        <TimelineStrip movie={movie} recording={recording} time={time} onSeek={(t) => { setPlaying(false); setTime(t); }} onPick={(target, end) => { jump(target); setTime(end); }} />
       </div>
 
       <Dialog open={!!naming} onClose={() => setNaming(null)} title="Save as component" actions={<><Button onClick={() => setNaming(null)}>Cancel</Button><Button variant="primary" onClick={() => void saveComponent()}>Save</Button></>}>
         <TextField label="Name" value={naming?.name ?? ""} onChange={(name) => setNaming({ name, problem: "" })} />
         <p className="nk-small">{naming?.problem || "It goes in the components folder next to your script. Text becomes a setting; animations from the script are not kept."}</p>
       </Dialog>
-      <ExportDialog images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
+      {recording?.url && <audio ref={audio} src={recording.url} onEnded={() => setPlaying(false)} />}
+      <NarrationDialog open={narrating} narration={narration} onClose={() => setNarrating(false)} />
+      <ExportDialog narration={recording?.path ?? null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Leave this script?" actions={<><Button onClick={() => setConfirmOpen(false)}>Stay</Button><Button variant="primary" onClick={() => void load()}>Open another</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>

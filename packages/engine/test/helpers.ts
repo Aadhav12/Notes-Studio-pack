@@ -1,10 +1,11 @@
+import type { Narration } from "../src/narration.ts";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "../../strokefont/src/index.ts";
 import type { AssetData } from "../src/model.ts";
 import { compile } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
-import { addMathFont, curly, eq, graph, lewis, mathFontNames, molecule, setChemistry, type RdKit } from "../../builders/src/index.ts";
+import { addMathFont, circuit, curly, diagram, eq, graph, lanes, lewis, map, mathFontNames, molecule, setChemistry, setMapData, type Atlas, type RdKit } from "../../builders/src/index.ts";
 import * as components from "../../components/src/index.ts";
 
 export const fonts = new FontLibrary();
@@ -22,9 +23,10 @@ for (const name of mathFontNames)
 // The chemistry library is a script that hands its loader to require().
 const initRDKit = createRequire(import.meta.url)("@rdkit/rdkit") as () => Promise<RdKit>;
 setChemistry(await initRDKit());
+setMapData(JSON.parse(readFileSync(createRequire(import.meta.url).resolve("world-atlas/countries-50m.json"), "utf8")) as Atlas);
 
-export function video(source: string, assets: Record<string, AssetData> = {}) {
+export function video(source: string, assets: Record<string, AssetData> = {}, narration: Narration | null = null) {
   const compiled = compile(source);
   const module = new Function("require", "exports", "Math", "Date", "__at", compiled.code) as ScriptModule;
-  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph, molecule, lewis, curly }, "@notes/components": components }, {}, assets);
+  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph, molecule, lewis, curly, lanes, diagram, map, circuit }, "@notes/components": components }, {}, assets, narration);
 }

@@ -30,7 +30,7 @@ describe("the script types and the sample", () => {
     const declared = declaredIn(studioTypes);
     expect(declaredIn(componentTypes)).toEqual(Object.keys(components).filter((k) => k !== "library").sort());
     const real = Object.keys(studio).filter((k) => k !== "stage").sort();
-    expect(declared.filter((n) => !["eq", "graph", "molecule", "lewis", "curly"].includes(n))).toEqual(real);
+    expect(declared.filter((n) => !["eq", "graph", "molecule", "lewis", "curly", "lanes", "diagram", "map", "circuit"].includes(n))).toEqual(real);
   });
 
   it("type-check the sample script", () => {

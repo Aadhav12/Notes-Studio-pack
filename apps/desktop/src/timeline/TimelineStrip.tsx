@@ -1,6 +1,7 @@
 // A ruled strip where every animation is a highlighter bar and the current moment a red pen mark.
 import { useMemo } from "react";
 import type { Movie } from "@notes/engine";
+import type { Recording } from "../narration/useNarration.ts";
 
 interface Bar { key: string; start: number; end: number; label: string; loc: number | undefined; lane: number }
 
@@ -20,7 +21,7 @@ function bars(movie: Movie): Bar[] {
   });
 }
 
-export function TimelineStrip({ movie, time, onPick, onSeek }: { movie: Movie | null; time: number; onPick(line: number, time: number): void; onSeek(time: number): void }) {
+export function TimelineStrip({ movie, recording, time, onPick, onSeek }: { recording: Recording | null; movie: Movie | null; time: number; onPick(line: number, time: number): void; onSeek(time: number): void }) {
   const list = useMemo(() => (movie ? bars(movie) : []), [movie]);
   const duration = Math.max(1, movie?.duration ?? 0);
   const percent = (t: number) => `${(t / duration) * 100}%`;
@@ -34,6 +35,21 @@ export function TimelineStrip({ movie, time, onPick, onSeek }: { movie: Movie | 
         {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => (
           <span key={i} className="timeline-tick nk-small nk-quiet" style={{ left: percent(i * step) }}>{i * step}s</span>
         ))}
+        {recording && (
+          <div className="timeline-narration">
+            <svg viewBox={`0 0 ${duration} 2`} preserveAspectRatio="none" aria-hidden="true">
+              {recording.peaks.map((p, i) => {
+                const x = (i / recording.peaks.length) * recording.duration;
+                return <line key={i} x1={x} x2={x} y1={1 - p} y2={1 + p + 0.02} />;
+              })}
+            </svg>
+            {recording.words.map((w, i) => (
+              <button key={i} type="button" className="timeline-word nk-small" style={{ left: percent(w.start), width: percent(w.end - w.start) }} title={`${w.text}, ${w.start.toFixed(2)} s`} onClick={() => onSeek(w.start)}>
+                {w.text}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="timeline-lanes" style={{ height: lanes * 24 }}>
           {list.map((bar) => (
             <button

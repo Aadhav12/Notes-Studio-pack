@@ -57,6 +57,44 @@ export const builderItems: BuilderItem[] = [
       "yield* {c}out.write();",
     ],
   },
+  {
+    name: "lanes", title: "Timeline with lanes", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "Years along the bottom and a row for each person or thing, with spans and moments.",
+    lines: [
+      "const {c} = {s}.add(lanes({ at: {at}, from: 1800, to: 1900, width: 1200, lanes: [",
+      "  { name: \"Pasteur\", events: [{ at: 1822, to: 1895 }, { at: 1848, text: \"crystals\" }] },",
+      "  { name: \"Kekule\", events: [{ at: 1865, text: \"benzene\" }] },",
+      "] }));",
+      "yield* {c}.enter();",
+    ],
+  },
+  {
+    name: "diagram", title: "Box and arrow diagram", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "Name the links and the boxes are made and laid out for you.",
+    lines: [
+      "const {c} = {s}.add(diagram({ at: {at}, links: [[\"light\", \"leaf\"], [\"water\", \"leaf\"], [\"leaf\", \"sugar\", \"makes\"]] }));",
+      "yield* {c}.enter();",
+    ],
+  },
+  {
+    name: "map", title: "Map", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "The world or part of it, with countries shaded, places marked and routes between them.",
+    lines: [
+      "const {c} = {s}.add(map({ at: {at}, width: 1200, highlight: [\"India\"], markers: [{ at: [77.2, 28.6], text: \"Delhi\" }] }));",
+      "yield* {c}.enter();",
+    ],
+  },
+  {
+    name: "circuit", title: "Circuit", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "Circuit symbols between points of a grid, with dots where wires join.",
+    lines: [
+      "const {c} = {s}.add(circuit({ at: {at}, parts: [",
+      "  [\"battery\", [0, 1], [0, 0], \"9 V\"], [\"resistor\", [0, 0], [2, 0], \"R\"],",
+      "  [\"lamp\", [2, 0], [2, 1]], [\"wire\", [2, 1], [0, 1]],",
+      "] }));",
+      "yield* {c}.enter();",
+    ],
+  },
 ];
 
 export const fill = (lines: string[], name: string, stage: string, at: [number, number]) =>

@@ -66,7 +66,7 @@ export default scene("My first video", function* (s) {
       ["stagger(gap, a, b)", "Start each a little after the last."],
       ["loop(n, i => ...)", "Repeat."],
       ["wait(seconds)", "Pause."],
-      ["beat(word)", "Wait for a word of the narration. Narration arrives in a later phase."],
+      ["beat(word)", "Wait until a word of the narration is spoken."],
     ],
   },
   {
@@ -142,6 +142,82 @@ export default scene("SN2", function* (s) {
   yield* butanol.enter();
   yield* s.add(highlight(butanol.atom("C:3"))).write(0.4);
   yield* wait(2);
+});`,
+  },
+  {
+    title: "Narration",
+    text: [
+      "Press Narration in the Editor and choose a recording. Then give it word timings in one of two ways: import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
+      "beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
+      "The strip at the bottom shows the sound and its words. Press Play to hear it against the picture, or click a word to jump to it. The video lasts at least as long as the recording, and Export uses the recording as its sound.",
+    ],
+    code: `import { scene, title, text, beat } from "@notes/studio";
+
+export default scene("Narrated", function* (s) {
+  yield* beat("mirror");
+  yield* s.add(title("Mirror molecules", { at: [160, 140] })).write();
+  yield* beat("hands");
+  yield* s.add(text("Some molecules come in two hands.", { at: [160, 320] })).write();
+});`,
+  },
+  {
+    title: "Timelines and diagrams",
+    text: [
+      "lanes draws a timeline with a row for each thing followed. An event has a year, or any number, and may run to another with to.",
+      "diagram takes a list of links, [from, to] or [from, to, label], makes a box for each name and lays them out. direction is \"right\" or \"down\". box(name) and link(from, to) pick a part to highlight.",
+    ],
+    code: `import { scene, lanes, diagram } from "@notes/studio";
+
+export default scene("Timelines", function* (s) {
+  const history = s.add(lanes({
+    at: [160, 120], from: 1800, to: 1900,
+    lanes: [
+      { name: "Pasteur", events: [{ at: 1822, to: 1895 }, { at: 1848, text: "crystals" }] },
+      { name: "Kekule", events: [{ at: 1865, text: "benzene ring" }] },
+    ],
+  }));
+  yield* history.enter();
+
+  const d = s.add(diagram({ at: [240, 620], links: [["light", "leaf"], ["water", "leaf"], ["leaf", "sugar", "makes"]] }));
+  yield* d.enter();
+});`,
+  },
+  {
+    title: "Maps",
+    text: [
+      "map draws the countries of the world. highlight shades them by their English names, focus zooms to them, markers labels places and routes draws arrows the short way round. Places are [longitude, latitude]. projection is \"equal\", \"mercator\" or \"globe\".",
+    ],
+    code: `import { scene, map } from "@notes/studio";
+
+export default scene("Route", function* (s) {
+  const world = s.add(map({
+    at: [210, 180], width: 1500, highlight: ["India", "United Kingdom"],
+    markers: [{ at: [77.2, 28.6], text: "Delhi" }, { at: [-0.1, 51.5], text: "London" }],
+    routes: [{ from: [77.2, 28.6], to: [-0.1, 51.5] }],
+  }));
+  yield* world.enter(4);
+});`,
+  },
+  {
+    title: "Circuits",
+    text: [
+      "circuit places parts between points of a grid. Each is [kind, from, to, label]. The kinds are wire, resistor, capacitor, inductor, battery, source, lamp, switch, diode, ammeter, voltmeter and ground. A dot is drawn where three or more ends meet. part(label) picks one out.",
+    ],
+    code: `import { scene, circuit, highlight } from "@notes/studio";
+
+export default scene("Circuit", function* (s) {
+  const c = s.add(circuit({
+    at: [500, 300], unit: 280,
+    parts: [
+      ["battery", [0, 1], [0, 0], "9 V"],
+      ["switch", [0, 0], [1, 0], "S"],
+      ["resistor", [1, 0], [2, 0], "R"],
+      ["lamp", [2, 0], [2, 1], "L"],
+      ["wire", [2, 1], [0, 1]],
+    ],
+  }));
+  yield* c.enter(3);
+  yield* s.add(highlight(c.part("R"))).write();
 });`,
   },
   {

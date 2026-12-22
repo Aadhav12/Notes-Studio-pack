@@ -1,6 +1,6 @@
-import type { AssetData, Movie } from "@notes/engine";
+import type { AssetData, Movie, Narration } from "@notes/engine";
 
-export interface BuildRequest { id: number; source: string; modules: Record<string, string>; assets: Record<string, AssetData> }
+export interface BuildRequest { id: number; source: string; modules: Record<string, string>; assets: Record<string, AssetData>; narration: Narration | null }
 
 export type BuildReply =
   | { type: "ready" }

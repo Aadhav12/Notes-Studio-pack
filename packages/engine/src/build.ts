@@ -1,5 +1,6 @@
 // What a script talks to while it runs: nodes, animations and the clock. Nothing is drawn here.
 import type { ColorRole, PenId } from "@notes/tokens";
+import type { Word } from "./narration.ts";
 import type { AssetData } from "./model.ts";
 import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
@@ -21,6 +22,8 @@ export class Build {
   notes: NodeHandle[] = [];
   warnings: string[] = [];
   beats: Record<string, number> = {};
+  /** The words of the narration, if there is one. */
+  words: Word[] = [];
   clock = 0;
   lastLoc: number | null = null;
   private counts = new Map<string, number>();
@@ -171,7 +174,7 @@ interface Part { prop: Prop; from: number | null; to: number; easing: Easing }
 type Spec =
   | { type: "tween"; node: NodeHandle; effect: string; seconds: number; parts: Part[] }
   | { type: "wait"; seconds: number }
-  | { type: "until"; time: number }
+  | { type: "until"; time: number | ((now: number) => number) }
   | { type: "all"; children: Playable[] }
   | { type: "stagger"; gap: number; children: Playable[] }
   | { type: "sequence"; children: Playable[] };
@@ -207,7 +210,7 @@ export function run(item: Playable, start: number, outer: number[] = []): number
       case "wait":
         return start + spec.seconds;
       case "until":
-        return Math.max(start, spec.time);
+        return Math.max(start, typeof spec.time === "number" ? spec.time : spec.time(start));
       case "all":
         return Math.max(start, ...spec.children.map((c) => run(c, start, locs)));
       case "stagger":

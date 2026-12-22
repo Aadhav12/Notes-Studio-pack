@@ -1,3 +1,4 @@
+import { findPhrase } from "./narration.ts";
 // The module a script sees as "@notes/studio". Keep studio.d.ts in step with it.
 import type { ColorRole } from "@notes/tokens";
 import type { RevealSettings } from "./reveal.ts";
@@ -124,12 +125,22 @@ export const loop = (times: number, body: (i: number) => Playable) => {
   return sequence(...Array.from({ length: times }, (_, i) => body(i)));
 };
 
-/** Waits until a narration word is spoken. Until narration is imported, times come from scene options. */
+/** Waits until a word or phrase of the narration is spoken. Times in the scene options come first. */
 export function beat(word: string): Animation {
   const b = build();
-  const time = b.beats[word];
-  if (time === undefined) b.warnings.push(`beat("${word}") has no time yet, so it does not wait`);
-  return new Animation({ type: "until", time: time ?? 0 });
+  return new Animation({
+    type: "until",
+    time: (now) => {
+      const set = b.beats[word];
+      if (set !== undefined) return set;
+      const found = findPhrase(b.words, word, now);
+      if (typeof found === "number") return found;
+      b.warnings.push(!b.words.length ? `beat("${word}") has no time yet, so it does not wait`
+        : found === "gone" ? `beat("${word}"): that was already said by ${now.toFixed(1)} s, so it does not wait`
+        : `beat("${word}"): the narration never says that`);
+      return now;
+    },
+  });
 }
 
 export interface AssetOptions extends NodeOptions {

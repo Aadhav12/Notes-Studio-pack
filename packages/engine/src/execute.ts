@@ -1,3 +1,4 @@
+import type { Narration } from "./narration.ts";
 // Runs a compiled script and turns what it described into a Movie.
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import type { AssetData } from "./model.ts";
@@ -32,6 +33,7 @@ const date = new Proxy(Date, {
 export function execute(
   module: ScriptModule, locs: Loc[], fonts: FontLibrary,
   libraries: Record<string, unknown> = {}, saved: Record<string, ScriptModule> = {}, assets: Record<string, AssetData> = {},
+  narration: Narration | null = null,
 ): Movie {
   const b = new Build(fonts, locs, assets);
   setBuild(b);
@@ -59,7 +61,9 @@ export function execute(
     const definition = exports.default as studio.SceneDefinition | undefined;
     if (!definition?.body) throw new Error('A script needs "export default scene(name, function* (s) { ... })"');
     b.beats = definition.options.beats ?? {};
-    const end = run(definition.body(studio.stage()), 0);
+    b.words = narration?.words ?? [];
+    // The video lasts at least as long as what is said over it.
+    const end = Math.max(run(definition.body(studio.stage()), 0), narration?.duration ?? 0);
     return finish(b, definition.name, end);
   } catch (error) {
     const line = b.lastLoc === null ? null : (locs[b.lastLoc]?.line ?? null);

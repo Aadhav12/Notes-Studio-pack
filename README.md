@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 7 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 8 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -71,6 +71,19 @@ scripts cannot use them yet (narration is Phase 8).
 `molecule(smiles)` draws a skeletal formula, `lewis(smiles)` every atom, bond and lone pair, and
 `curly(from, to)` a mechanism arrow between them. RDKit (WebAssembly) reads the SMILES and lays the
 atoms out (`packages/builders/src/chem.ts`). `lewis` takes SMILES, not a molecular formula.
+
+## Narration
+
+Press Narration in the Editor, choose a recording, then import word timings (SRT, VTT or JSON) or tap
+them by ear. `beat("word")` waits for that word. The path and timings are kept in
+`<script>.narration.json` beside the script; the recording itself is not copied.
+
+Not yet built: making the timings automatically with Whisper (SPEC 3 and 8).
+
+## Diagrams
+
+`lanes`, `diagram` (laid out by ELK), `map` (Natural Earth through d3-geo) and `circuit`, in
+`packages/builders`.
 
 ## Guide
 

@@ -81,6 +81,10 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
   const around = atoms.map((_, i) => bonds.filter((b) => b.a === i || b.b === i).map((b) => (b.a === i ? b.b : b.a)));
   const netCharge = atoms.reduce((s, a) => s + a.charge, 0);
   const bracketed = lewisStyle && netCharge !== 0;
+  // Atoms are written in the pen colour. A Lewis structure is all pen colour; skeletal bonds stay black.
+  const letters = options.color ?? "ink";
+  const bondColor = lewisStyle ? letters : options.color;
+  const solid = (value: typeof bondColor) => (value === "ink" ? "ink" : "text") as "ink" | "text";
 
   const measure = (value: string, small = false) => build().fonts.measure(value, "hand", small ? size * 0.67 : size, BODY_SIZE);
   const boxes: (Box | null)[] = [];
@@ -98,7 +102,7 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
     const leaning = around[i]!.reduce((s, j) => s + at[j]![0] - at[i]![0], 0);
     const first = n > 0 && (around[i]!.length ? leaning > length * 0.2 : HYDROGEN_FIRST.has(a.element));
     const charge = bracketed ? "" : sup(a.charge);
-    const node = text(first ? `${h}${a.element}${charge}` : `${a.element}${h}${charge}`, { size, name: a.element });
+    const node = text(first ? `${h}${a.element}${charge}` : `${a.element}${h}${charge}`, { size, name: a.element, color: letters });
     const own = measure(a.element);
     node.data.x = at[i]![0] - own / 2 - (first ? hWidth : 0);
     node.data.y = at[i]![1] - node.height / 2;
@@ -117,25 +121,25 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
     if (stereo === "wedge") {
       const half = length * 0.085;
       const outline: Stroke = [from, add(to, across, half), add(to, across, -half), from];
-      return strokes([outline], { fill: "text", name: "wedge" });
+      return strokes([outline], { fill: solid(bondColor), color: bondColor, name: "wedge" });
     }
     if (stereo === "hash") {
       const count = 6;
       return strokes(Array.from({ length: count }, (_, k): Stroke => {
         const t = (k + 0.7) / count, mid = add(from, [to[0] - from[0], to[1] - from[1]], t), half = length * 0.085 * t + 1;
         return [add(mid, across, half), add(mid, across, -half)];
-      }), { name: "hashed bond" });
+      }), { name: "hashed bond", color: bondColor });
     }
-    if (order === 1) return strokes([pen(from, to)], { name: "bond" });
+    if (order === 1) return strokes([pen(from, to)], { name: "bond", color: bondColor });
     const gap = length * 0.13;
     const shifted = (k: number, short = 0): Stroke => pen(add(add(from, across, k), dir, short), add(add(to, across, k), dir, -short));
-    if (order === 3) return strokes([shifted(0), shifted(gap), shifted(-gap)], { name: "triple bond" });
+    if (order === 3) return strokes([shifted(0), shifted(gap), shifted(-gap)], { name: "triple bond", color: bondColor });
     const ring = rings.find((x) => x.includes(a) && x.includes(b));
     // The second line goes inside a ring, or to the side the chain carries on; a lone double bond straddles.
     const others = ring ? ring.filter((i) => i !== a && i !== b) : [...around[a]!, ...around[b]!].filter((i) => i !== a && i !== b);
     const lean = others.reduce((s, i) => s + Math.sign((at[i]![0] - at[a]![0]) * across[0] + (at[i]![1] - at[a]![1]) * across[1]), 0);
-    if (!ring && (around[a]!.length === 1 || around[b]!.length === 1 || lean === 0)) return strokes([shifted(gap / 2), shifted(-gap / 2)], { name: "double bond" });
-    return strokes([pen(from, to), shifted(Math.sign(lean) * gap, length * 0.12)], { name: "double bond" });
+    if (!ring && (around[a]!.length === 1 || around[b]!.length === 1 || lean === 0)) return strokes([shifted(gap / 2), shifted(-gap / 2)], { name: "double bond", color: bondColor });
+    return strokes([pen(from, to), shifted(Math.sign(lean) * gap, length * 0.12)], { name: "double bond", color: bondColor });
   };
   const bondNodes = bonds.map(bondNode);
 
@@ -157,7 +161,7 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
         taken.push(best);
         const out: Point = [Math.cos(best), Math.sin(best)];
         const centre = add(at[i]!, out, size * 0.64), side: Point = [-out[1], out[0]];
-        const node = strokes([dot(add(centre, side, size * 0.13), size * 0.045), dot(add(centre, side, -size * 0.13), size * 0.045)], { fill: "text", name: "lone pair" });
+        const node = strokes([dot(add(centre, side, size * 0.13), size * 0.045), dot(add(centre, side, -size * 0.13), size * 0.045)], { fill: solid(letters), color: letters, name: "lone pair" });
         pairs[i]!.push({ node, at: centre });
       }
     });
@@ -191,8 +195,8 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
   const e = extent();
   if (bracketed) {
     const pad = size * 0.8, x0 = e.x0 - pad, x1 = e.x1 + pad, y0 = e.y0 - pad, y1 = e.y1 + pad, lip = size * 0.35;
-    order.push(strokes([[[x0 + lip, y0], [x0, y0], [x0, y1], [x0 + lip, y1]], [[x1 - lip, y0], [x1, y0], [x1, y1], [x1 - lip, y1]]], { name: "brackets" }));
-    const mark = text(`${Math.abs(netCharge) > 1 ? Math.abs(netCharge) : ""}${netCharge > 0 ? "+" : "-"}`, { size, name: "charge" });
+    order.push(strokes([[[x0 + lip, y0], [x0, y0], [x0, y1], [x0 + lip, y1]], [[x1 - lip, y0], [x1, y0], [x1, y1], [x1 - lip, y1]]], { name: "brackets", color: letters }));
+    const mark = text(`${Math.abs(netCharge) > 1 ? Math.abs(netCharge) : ""}${netCharge > 0 ? "+" : "-"}`, { size, name: "charge", color: letters });
     mark.data.x = x1 + 6;
     mark.data.y = y0 - mark.height / 2;
     order.push(mark);

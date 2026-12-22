@@ -17,12 +17,15 @@ export class Builder {
   /** The asset library, for asset() in scripts. */
   assets: BuildRequest["assets"] = {};
 
+  /** The words of the narration, for beat(). */
+  narration: BuildRequest["narration"] = null;
+
   constructor(private onResult: (result: BuildResult) => void) {
     this.start();
   }
 
   build(source: string): void {
-    this.next = { id: ++this.id, source, modules: this.modules, assets: this.assets };
+    this.next = { id: ++this.id, source, modules: this.modules, assets: this.assets, narration: this.narration };
     this.pump();
   }
 

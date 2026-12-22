@@ -5,3 +5,8 @@ export { addMathFont, mathFontNames, type MathFontName } from "./mathfonts.ts";
 export { molecule, lewis, type AtomRef, type LewisOptions, type Molecule, type MoleculeOptions } from "./molecule.ts";
 export { curly, type CurlyOptions } from "./curly.ts";
 export { setChemistry, readStructure, type RdKit, type Structure } from "./chem.ts";
+export { lanes, type LaneEvent, type Lanes, type LanesOptions } from "./lanes.ts";
+export { diagram, type Diagram, type DiagramOptions } from "./diagram.ts";
+export { map, setMapData, type Atlas, type MapOptions, type Place, type WorldMap } from "./map.ts";
+export { circuit, type Circuit, type CircuitOptions, type Part, type PartKind } from "./circuit.ts";
+export { layoutsWanted, solveLayouts, type ElkEngine } from "./layout.ts";
