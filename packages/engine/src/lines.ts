@@ -23,6 +23,8 @@ function locsFor(movie: Movie, line: number): number[] {
 /** The time to show for a line: when its animation ends (or starts). */
 export function momentForLine(movie: Movie, line: number, edge: "start" | "end"): number {
   const locs = new Set(locsFor(movie, line));
+  // Above the first call (the imports, say) there is nothing to point at: show the finished picture.
+  if (!locs.size) return movie.duration;
   let entries: Entry[] = movie.entries.filter((e) => e.locs.some((l) => locs.has(l)));
   if (!entries.length) {
     // A line that only makes objects shows the first thing that happens to them.

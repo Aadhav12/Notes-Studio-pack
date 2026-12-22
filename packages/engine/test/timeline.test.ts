@@ -51,6 +51,7 @@ describe("timeline", () => {
   });
 
   it("links lines to moments", () => {
+    expect(momentForLine(movie, 1, "end")).toBeCloseTo(movie.duration);
     expect(momentForLine(movie, 5, "end")).toBeCloseTo(1.2);
     expect(momentForLine(movie, 4, "end")).toBeCloseTo(1.2); // making the title shows its first animation
     expect(momentForLine(movie, 8, "end")).toBeCloseTo(3.2); // the longest of the parallel pair

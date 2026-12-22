@@ -1,0 +1,35 @@
+// Scripts are compiled and run here: no access to the page or to files, and stoppable if stuck.
+import { compile } from "@notes/engine/compile.ts";
+import { execute, ScriptError, type ScriptModule } from "@notes/engine/execute.ts";
+import { loadFonts } from "../fonts.ts";
+import type { BuildReply, BuildRequest } from "./protocol.ts";
+
+const reply = (message: BuildReply) => self.postMessage(message);
+const fonts = loadFonts();
+void fonts.then(() => reply({ type: "ready" }));
+
+/** A module from a blob URL, so the page needs no permission to eval. */
+async function load(code: string): Promise<ScriptModule> {
+  const url = URL.createObjectURL(new Blob([`export default function (require, exports, Math, Date, __at) {\n${code}\n}`], { type: "text/javascript" }));
+  try {
+    return (await import(/* @vite-ignore */ url)).default as ScriptModule;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+self.onmessage = async ({ data: { id, source } }: MessageEvent<BuildRequest>) => {
+  try {
+    const library = await fonts;
+    const started = performance.now();
+    const compiled = compile(source);
+    const error = compiled.errors[0];
+    if (error) return reply({ type: "failed", id, message: error.message, line: error.line });
+    const module = await load(compiled.code);
+    const compiledAt = performance.now();
+    const movie = execute(module, compiled.locs, library);
+    reply({ type: "built", id, movie, compileMs: compiledAt - started, runMs: performance.now() - compiledAt });
+  } catch (error) {
+    reply({ type: "failed", id, message: error instanceof Error ? error.message : String(error), line: error instanceof ScriptError ? error.line : null });
+  }
+};

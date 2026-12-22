@@ -7,4 +7,6 @@ export default defineConfig({
   server: { port: 1420, strictPort: true, watch: { ignored: ["**/src-tauri/**"] } },
   build: { target: "chrome120", outDir: "dist" },
   worker: { format: "es" },
+  // harfbuzzjs finds its .wasm next to its own file, which pre-bundling would move.
+  optimizeDeps: { exclude: ["harfbuzzjs"] },
 });

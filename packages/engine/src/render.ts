@@ -26,17 +26,35 @@ export class CanvasRenderer implements Renderer {
     ctx.restore();
   }
 
+  /** A faint copy of one object where it is in `frame`, drawn over what is already there. */
+  ghost(movie: Movie, frame: Frame, id: string, look: Look): void {
+    const ctx = this.ctx;
+    const node = movie.nodes[id]!;
+    const parents: NodeData[] = [];
+    for (let p = node.parent; p; p = movie.nodes[p]!.parent) parents.unshift(movie.nodes[p]!);
+    ctx.save();
+    ctx.setTransform(ctx.canvas.width / SCENE_WIDTH, 0, 0, ctx.canvas.height / SCENE_HEIGHT, 0, 0);
+    for (const parent of parents) this.transform(parent, frame);
+    this.node(movie, frame, node, look, 0.22);
+    ctx.restore();
+  }
+
+  private transform(node: NodeData, frame: Frame): void {
+    const ctx = this.ctx, s = frame[node.id]!;
+    const [ax, ay] = node.anchor;
+    ctx.translate(s.x + ax, s.y + ay);
+    ctx.rotate((s.rotation * Math.PI) / 180);
+    ctx.scale(s.scale, s.scale);
+    ctx.translate(-ax, -ay);
+  }
+
   private node(movie: Movie, frame: Frame, node: NodeData, look: Look, inherited: number): void {
     const s = frame[node.id]!;
     const alpha = inherited * s.opacity;
     if (!s.visible || alpha <= 0.001) return;
     const ctx = this.ctx;
     ctx.save();
-    const [ax, ay] = node.anchor;
-    ctx.translate(s.x + ax, s.y + ay);
-    ctx.rotate((s.rotation * Math.PI) / 180);
-    ctx.scale(s.scale, s.scale);
-    ctx.translate(-ax, -ay);
+    this.transform(node, frame);
     ctx.globalAlpha = alpha;
     if (node.strokes) this.paths(node, node.strokes, s.progress, look);
     if (node.text) this.text(node, s.progress, look);
