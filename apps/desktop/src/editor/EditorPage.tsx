@@ -21,6 +21,13 @@ import { NarrationDialog } from "../narration/NarrationDialog.tsx";
 const RESERVED = new Set("break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static await async".split(" "));
 const DRAFT = "draft";
 const FILE = "file";
+/** What the New button starts with. */
+const blank = `import { scene, title } from "@notes/studio";
+
+export default scene("Untitled", function* (s) {
+  yield* s.add(title("Untitled", { at: [160, 140] })).write();
+});
+`;
 type Edge = "start" | "end";
 /** Which file the draft belongs to, and what that file last held. */
 interface OpenFile { path: string | null; saved: string }
@@ -58,7 +65,8 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const [speed, setSpeed] = useState("");
   const [file, setFile] = useState(lastFile);
   const [dirty, setDirty] = useState(() => source.current !== file.saved);
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  /** What to do once the user agrees to leave unsaved changes. */
+  const [leaving, setLeaving] = useState<"open" | "new" | null>(null);
   const [exporting, setExporting] = useState(false);
   const movieRef = useRef<Movie | null>(null);
   const [saved, setSaved] = useState<Record<string, string>>({});
@@ -183,8 +191,19 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   };
 
   const fail = (e: unknown) => setError({ line: null, message: e instanceof Error ? e.message : String(e) });
+  const startNew = async () => {
+    setLeaving(null);
+    setPlaying(false);
+    narration.reset();
+    line.current = 1;
+    remember({ path: null, saved: blank });
+    editor.current!.setSource(blank);
+    setDirty(false);
+    setSelected([]);
+    await useComponents(null).catch(fail);
+  };
   const load = async () => {
-    setConfirmOpen(false);
+    setLeaving(null);
     try {
       const opened = await openScript();
       if (!opened) return;
@@ -243,18 +262,20 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
       setNaming({ name, problem: e instanceof Error ? e.message : String(e) });
     }
   };
-  const requestOpen = () => (dirty ? setConfirmOpen(true) : void load());
+  const requestOpen = () => (dirty ? setLeaving("open") : void load());
+  const requestNew = () => (dirty ? setLeaving("new") : void startNew());
 
-  const keys = useRef({ save, requestOpen });
-  keys.current = { save, requestOpen };
+  const keys = useRef({ save, requestOpen, requestNew });
+  keys.current = { save, requestOpen, requestNew };
   useEffect(() => {
     if (!canUseFiles) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
-      if (key !== "s" && key !== "o") return;
+      if (key !== "s" && key !== "o" && key !== "n") return;
       e.preventDefault();
       if (key === "s") void keys.current.save(e.shiftKey);
+      else if (key === "n") keys.current.requestNew();
       else keys.current.requestOpen();
     };
     window.addEventListener("keydown", onKey, true);
@@ -268,6 +289,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     <main className="editor-page">
       <div className="editor-column">
         <div className="toolbar">
+          <Button onClick={requestNew}>New</Button>
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
           <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
@@ -318,7 +340,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
       {recording?.url && <audio ref={audio} src={recording.url} onEnded={() => setPlaying(false)} />}
       <NarrationDialog open={narrating} narration={narration} onClose={() => setNarrating(false)} />
       <ExportDialog narration={recording?.path ?? null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Leave this script?" actions={<><Button onClick={() => setConfirmOpen(false)}>Stay</Button><Button variant="primary" onClick={() => void load()}>Open another</Button></>}>
+      <Dialog open={!!leaving} onClose={() => setLeaving(null)} title="Leave this script?" actions={<><Button onClick={() => setLeaving(null)}>Stay</Button><Button variant="primary" onClick={() => void (leaving === "new" ? startNew() : load())}>{leaving === "new" ? "Start new" : "Open another"}</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>
     </main>

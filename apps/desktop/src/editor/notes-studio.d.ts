@@ -198,14 +198,21 @@ declare module "@notes/studio" {
   export interface MapOptions extends NodeOptions {
     width?: number;
     height?: number;
+    /** Countries or states to zoom to. */
     focus?: string[];
+    /** Countries or states to shade. */
     highlight?: string[];
+    /** Countries to draw the states of: Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa or the United States of America. */
+    states?: string | string[];
+    /** Write the names of what is shaded, or of every state drawn. */
+    names?: boolean | "all";
+    graticule?: boolean;
     markers?: { at: [number, number]; text?: string }[];
     routes?: { from: [number, number]; to: [number, number] }[];
     projection?: "equal" | "mercator" | "globe";
   }
   /** A map of the world's countries. Places are [longitude, latitude]. */
-  export function map(options?: MapOptions): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; place(at: [number, number]): Point; readonly parts: { land: NodeHandle; shaded: NodeHandle[]; markers: NodeHandle[]; routes: NodeHandle[] } };
+  export function map(options?: MapOptions): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; place(at: [number, number]): Point; readonly parts: { land: NodeHandle; states: NodeHandle | null; shaded: NodeHandle[]; markers: NodeHandle[]; routes: NodeHandle[] } };
   export type PartKind = "wire" | "resistor" | "capacitor" | "inductor" | "battery" | "source" | "lamp" | "switch" | "diode" | "ammeter" | "voltmeter" | "ground";
   /** Components between points of a grid. */
   export function circuit(options: NodeOptions & { parts: [PartKind, [number, number], [number, number], string?][]; unit?: number }): NodeHandle & { enter(seconds?: number): Animation; exit(seconds?: number): Animation; part(ref: number | string): NodeHandle };

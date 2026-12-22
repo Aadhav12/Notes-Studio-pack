@@ -78,9 +78,9 @@ export const builderItems: BuilderItem[] = [
   },
   {
     name: "map", title: "Map", category: "Builders", from: "@notes/studio", example: "{}",
-    about: "The world or part of it, with countries shaded, places marked and routes between them.",
+    about: "The world, a country or its states, with places shaded and named, markers and routes.",
     lines: [
-      "const {c} = {s}.add(map({ at: {at}, width: 1200, highlight: [\"India\"], markers: [{ at: [77.2, 28.6], text: \"Delhi\" }] }));",
+      "const {c} = {s}.add(map({ at: {at}, width: 900, height: 800, states: \"India\", highlight: [\"Kerala\", \"Gujarat\"], names: true }));",
       "yield* {c}.enter();",
     ],
   },

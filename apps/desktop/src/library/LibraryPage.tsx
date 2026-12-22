@@ -19,7 +19,8 @@ function itemsFor(saved: string[]): Item[] {
   return [
     ...saved.map((name) => ({ name, title: name, category: "Saved with this script", about: "A component you saved from a scene. Its settings are at (where it goes) and text1, text2 and so on for its text.", from: `./components/${name}`, example: "{}" })),
     ...builderItems,
-    ...library.map((e) => ({ ...e, from: "@notes/components" })),
+    // The first hand-made science components are replaced by the builders. Old scripts can still import them.
+    ...library.filter((e) => e.category !== "Science").map((e) => ({ ...e, from: "@notes/components" })),
   ];
 }
 

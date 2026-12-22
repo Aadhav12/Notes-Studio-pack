@@ -2,9 +2,10 @@
 import { compile, compilePlain } from "@notes/engine/compile.ts";
 import { execute, ScriptError, type ScriptModule } from "@notes/engine/execute.ts";
 import * as components from "@notes/components";
-import { circuit, curly, diagram, eq, graph, lanes, layoutsWanted, lewis, map, molecule, setChemistry, setMapData, solveLayouts, type Atlas } from "@notes/builders";
+import { circuit, curly, diagram, eq, graph, lanes, layoutsWanted, lewis, map, molecule, setChemistry, setMapData, setStateData, solveLayouts, type Atlas, type State } from "@notes/builders";
 import ELK from "elkjs/lib/elk.bundled.js";
 import atlas from "world-atlas/countries-50m.json";
+import states from "../../../../packages/builders/data/states.json";
 import { loadChemistry } from "../chemistry.ts";
 import { loadFonts, loadMathFonts } from "../fonts.ts";
 import type { BuildReply, BuildRequest } from "./protocol.ts";
@@ -13,6 +14,7 @@ const reply = (message: BuildReply) => self.postMessage(message);
 const fonts = Promise.all([loadFonts(), loadMathFonts(), loadChemistry().then(setChemistry)]).then(([library]) => library);
 const elk = new ELK();
 setMapData(atlas as unknown as Atlas);
+setStateData(states as unknown as State[]);
 void fonts.then(() => reply({ type: "ready" }));
 
 /** A module from a blob URL, so the page needs no permission to eval. */

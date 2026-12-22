@@ -62,3 +62,25 @@ export function parseTranscript(source: string): Word[] {
 export function tapped(text: string, taps: number[], duration: number): Word[] {
   return text.split(/\s+/).filter(Boolean).slice(0, taps.length).map((word, i) => ({ text: word, start: taps[i]!, end: taps[i + 1] ?? Math.min(duration, taps[i]! + 0.6) }));
 }
+
+/**
+ * Moves a word that was timed inside a pause to where the sound begins. Recognisers tend to start the word
+ * after a pause early. `peaks` is the loudness of evenly spaced slices of the recording, 0 to 1.
+ */
+export function snapToSound(words: Word[], peaks: number[], duration: number, quiet = 0.06): Word[] {
+  const slice = duration / peaks.length;
+  let before = -Infinity;
+  return words.map((word) => {
+    let i = Math.max(0, Math.floor(word.start / slice));
+    const last = Math.min(peaks.length - 1, Math.floor((word.start + 0.8) / slice));
+    let start = word.start;
+    if (peaks[i]! < quiet) {
+      // Three loud slices together, so that a click does not count.
+      while (i <= last && !(peaks[i]! >= quiet && (peaks[i + 1] ?? 1) >= quiet && (peaks[i + 2] ?? 1) >= quiet)) i++;
+      if (i <= last) start = i * slice;
+    }
+    start = Math.max(start, before + 0.05);
+    before = start;
+    return { ...word, start, end: Math.max(word.end, start + 0.1) };
+  });
+}

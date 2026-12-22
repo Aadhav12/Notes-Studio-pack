@@ -81,9 +81,10 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
   const around = atoms.map((_, i) => bonds.filter((b) => b.a === i || b.b === i).map((b) => (b.a === i ? b.b : b.a)));
   const netCharge = atoms.reduce((s, a) => s + a.charge, 0);
   const bracketed = lewisStyle && netCharge !== 0;
-  // Atoms are written in the pen colour. A Lewis structure is all pen colour; skeletal bonds stay black.
-  const letters = options.color ?? "ink";
-  const bondColor = lewisStyle ? letters : options.color;
+  // The pen colour marks a skeletal formula's atoms, and a Lewis structure's lines and dots; the rest is black.
+  const letters = options.color ?? (lewisStyle ? "text" : "ink");
+  const bondColor = options.color ?? (lewisStyle ? "ink" : undefined);
+  const lineColor = bondColor ?? letters;
   const solid = (value: typeof bondColor) => (value === "ink" ? "ink" : "text") as "ink" | "text";
 
   const measure = (value: string, small = false) => build().fonts.measure(value, "hand", small ? size * 0.67 : size, BODY_SIZE);
@@ -161,7 +162,7 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
         taken.push(best);
         const out: Point = [Math.cos(best), Math.sin(best)];
         const centre = add(at[i]!, out, size * 0.64), side: Point = [-out[1], out[0]];
-        const node = strokes([dot(add(centre, side, size * 0.13), size * 0.045), dot(add(centre, side, -size * 0.13), size * 0.045)], { fill: solid(letters), color: letters, name: "lone pair" });
+        const node = strokes([dot(add(centre, side, size * 0.13), size * 0.045), dot(add(centre, side, -size * 0.13), size * 0.045)], { fill: solid(lineColor), color: lineColor, name: "lone pair" });
         pairs[i]!.push({ node, at: centre });
       }
     });
@@ -195,7 +196,7 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
   const e = extent();
   if (bracketed) {
     const pad = size * 0.8, x0 = e.x0 - pad, x1 = e.x1 + pad, y0 = e.y0 - pad, y1 = e.y1 + pad, lip = size * 0.35;
-    order.push(strokes([[[x0 + lip, y0], [x0, y0], [x0, y1], [x0 + lip, y1]], [[x1 - lip, y0], [x1, y0], [x1, y1], [x1 - lip, y1]]], { name: "brackets", color: letters }));
+    order.push(strokes([[[x0 + lip, y0], [x0, y0], [x0, y1], [x0 + lip, y1]], [[x1 - lip, y0], [x1, y0], [x1, y1], [x1 - lip, y1]]], { name: "brackets", color: lineColor }));
     const mark = text(`${Math.abs(netCharge) > 1 ? Math.abs(netCharge) : ""}${netCharge > 0 ? "+" : "-"}`, { size, name: "charge", color: letters });
     mark.data.x = x1 + 6;
     mark.data.y = y0 - mark.height / 2;

@@ -6,3 +6,4 @@ target/
 .env
 **/src-tauri/binaries/
 *.mp4
+vendor/

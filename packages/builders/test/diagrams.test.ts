@@ -59,8 +59,32 @@ describe("maps", () => {
     expect(named(run(`s.add(map({ focus: ["India"] }));`), "land")[0]!.strokes!.length).toBeGreaterThan(3);
     expect(named(run(`s.add(map({ projection: "globe", highlight: ["Japan"] }));`), "globe").length).toBe(1);
   });
+  it("draws states, names them and shades one", () => {
+    const m = run(`s.add(map({ states: "India", highlight: ["Kerala"], names: "all", graticule: true }));`);
+    expect(named(m, "state borders")[0]!.strokes!.length).toBeGreaterThan(30);
+    expect(named(m, "Kerala").length).toBe(1);
+    expect(named(m, "graticule").length).toBe(1);
+    expect(Object.values(m.nodes).map((n) => n.text?.value)).toContain("Kerala");
+  });
+  it("finds a state's country by itself, and tells the two Georgias apart", () => {
+    expect(named(run(`s.add(map({ highlight: ["California"] }));`), "state borders").length).toBe(1);
+    expect(named(run(`s.add(map({ highlight: ["Georgia"] }));`), "state borders").length).toBe(0);
+    expect(named(run(`s.add(map({ states: "United States of America", highlight: ["Georgia"] }));`), "state borders").length).toBe(1);
+    expect(() => run(`s.add(map({ states: "France" }));`)).toThrow(/no states for "France"/);
+  });
+  it("leaves no line along the edge it cuts at, and is not shrunk by Alaska", () => {
+    const m = run(`s.add(map({ width: 900, height: 900, focus: ["United States of America"] }));`);
+    const land = named(m, "land")[0]!;
+    const { x, y, w, h } = land.bounds;
+    for (const line of land.strokes!)
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1]!, line[i]!];
+        const along = [x, x + w].some((v) => Math.abs(a[0] - v) < 0.6 && Math.abs(b[0] - v) < 0.6) || [y, y + h].some((v) => Math.abs(a[1] - v) < 0.6 && Math.abs(b[1] - v) < 0.6);
+        expect(along && Math.hypot(b[0] - a[0], b[1] - a[1]) > 40).toBe(false);
+      }
+  });
   it("says which country it does not know", () => {
-    expect(() => run(`s.add(map({ highlight: ["Atlantis"] }));`)).toThrow(/no country "Atlantis"/);
+    expect(() => run(`s.add(map({ highlight: ["Atlantis"] }));`)).toThrow(/no country or state "Atlantis"/);
   });
 });
 

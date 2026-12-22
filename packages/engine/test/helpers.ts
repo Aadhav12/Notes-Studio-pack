@@ -5,7 +5,7 @@ import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontF
 import type { AssetData } from "../src/model.ts";
 import { compile } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
-import { addMathFont, circuit, curly, diagram, eq, graph, lanes, lewis, map, mathFontNames, molecule, setChemistry, setMapData, type Atlas, type RdKit } from "../../builders/src/index.ts";
+import { addMathFont, circuit, curly, diagram, eq, graph, lanes, lewis, map, mathFontNames, molecule, setChemistry, setMapData, setStateData, type Atlas, type RdKit } from "../../builders/src/index.ts";
 import * as components from "../../components/src/index.ts";
 
 export const fonts = new FontLibrary();
@@ -24,6 +24,7 @@ for (const name of mathFontNames)
 const initRDKit = createRequire(import.meta.url)("@rdkit/rdkit") as () => Promise<RdKit>;
 setChemistry(await initRDKit());
 setMapData(JSON.parse(readFileSync(createRequire(import.meta.url).resolve("world-atlas/countries-50m.json"), "utf8")) as Atlas);
+setStateData(JSON.parse(readFileSync(new URL("../../builders/data/states.json", import.meta.url), "utf8")));
 
 export function video(source: string, assets: Record<string, AssetData> = {}, narration: Narration | null = null) {
   const compiled = compile(source);

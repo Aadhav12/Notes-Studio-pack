@@ -61,7 +61,7 @@ fn extension(path: &str) -> String {
 }
 
 /// The sidecar sits next to the app's own executable.
-fn ffmpeg() -> Result<PathBuf, String> {
+pub(crate) fn ffmpeg() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let path = exe.with_file_name(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" });
     path.is_file().then_some(path).ok_or_else(|| "ffmpeg is missing from the app".into())

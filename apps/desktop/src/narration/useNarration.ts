@@ -82,9 +82,15 @@ export function useNarration(fail: (error: unknown) => void) {
     keep({ path, name, words: [], ...(await decode(bytes)) });
   }, [keep]);
 
+  /** Lets go of the narration without touching the file beside the script. */
+  const reset = useCallback(() => {
+    script.current = null;
+    show(null);
+  }, [show]);
+
   const setWords = useCallback((words: Word[]) => current.current && keep({ ...current.current, words }), [keep]);
   const remove = useCallback(() => keep(null), [keep]);
   useEffect(() => () => show(null), [show]);
 
-  return { recording, open, load, setWords, remove };
+  return { recording, open, load, setWords, remove, reset };
 }

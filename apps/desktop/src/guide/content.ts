@@ -147,8 +147,8 @@ export default scene("SN2", function* (s) {
   {
     title: "Narration",
     text: [
-      "Press Narration in the Editor and choose a recording. Then give it word timings in one of two ways: import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
-      "beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
+      "Press Narration in the Editor and choose a recording. Then give it word timings. Time the words automatically listens to it with Whisper, on your computer, and takes a few seconds for each minute. You can instead import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
+      "Automatic timing can mishear names and numbers, so point at a word in the strip to check it. beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
       "The strip at the bottom shows the sound and its words. Press Play to hear it against the picture, or click a word to jump to it. The video lasts at least as long as the recording, and Export uses the recording as its sound.",
     ],
     code: `import { scene, title, text, beat } from "@notes/studio";
@@ -186,6 +186,7 @@ export default scene("Timelines", function* (s) {
     title: "Maps",
     text: [
       "map draws the countries of the world. highlight shades them by their English names, focus zooms to them, markers labels places and routes draws arrows the short way round. Places are [longitude, latitude]. projection is \"equal\", \"mercator\" or \"globe\".",
+      "states draws the borders inside a country: Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa and the United States of America. highlight and focus take state names too. names writes the names of what is shaded, or of every state with \"all\", leaving out those too small. graticule adds lines of longitude and latitude.",
     ],
     code: `import { scene, map } from "@notes/studio";
 
@@ -196,6 +197,10 @@ export default scene("Route", function* (s) {
     routes: [{ from: [77.2, 28.6], to: [-0.1, 51.5] }],
   }));
   yield* world.enter(4);
+  yield* world.fadeOut();
+
+  const india = s.add(map({ at: [510, 90], width: 900, height: 900, states: "India", highlight: ["Kerala", "Gujarat"], names: true }));
+  yield* india.enter(4);
 });`,
   },
   {
@@ -251,14 +256,14 @@ export default scene("Picture", function* (s) {
   },
   {
     title: "Saving and exporting",
-    text: ["Open and Save keep scripts as .ts files. Your latest draft is kept even if you do not save. Export makes a 1920 by 1080 MP4 at 30 frames a second, with an audio file if you choose one."],
+    text: ["New starts an empty scene, and Open and Save keep scripts as .ts files. Your latest draft is kept even if you do not save. Export makes a 1920 by 1080 MP4 at 30 frames a second, with an audio file if you choose one."],
   },
   {
     title: "Keys",
     list: [
       ["Ctrl+S", "Save."],
       ["Ctrl+Shift+S", "Save as."],
-      ["Ctrl+O", "Open."],
+      ["Ctrl+N", "New."], ["Ctrl+O", "Open."],
       ["Ctrl+Z", "Undo, in the editor."],
       ["F11", "Full screen, and back."],
     ],

@@ -78,12 +78,22 @@ Press Narration in the Editor, choose a recording, then import word timings (SRT
 them by ear. `beat("word")` waits for that word. The path and timings are kept in
 `<script>.narration.json` beside the script; the recording itself is not copied.
 
-Not yet built: making the timings automatically with Whisper (SPEC 3 and 8).
+**Time the words automatically** uses whisper.cpp on this computer. It needs two files, kept out of
+the repository in `vendor/whisper/` (or a folder named by `NOTES_WHISPER`):
+
+- `bin/Release/`: unzipped from `whisper-bin-x64.zip` in the `ggml-org/whisper.cpp` releases
+- `ggml-base.bin`: from `ggerganov/whisper.cpp` on Hugging Face
+
+The installer does not include them yet.
 
 ## Diagrams
 
 `lanes`, `diagram` (laid out by ELK), `map` (Natural Earth through d3-geo) and `circuit`, in
-`packages/builders`.
+`packages/builders`. State borders come from Natural Earth's 1:50m file, shrunk by `tools/states.mjs`,
+and cover only the large countries in it.
+
+The hand-made Science components (equation, reaction, tetrahedral centre, mirror pair, skeletal
+formula) are replaced by the builders: hidden from the Library, still importable by old scripts.
 
 ## Guide
 

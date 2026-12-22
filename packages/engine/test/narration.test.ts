@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findPhrase, parseTranscript, tapped } from "../src/index.ts";
+import { findPhrase, parseTranscript, snapToSound, tapped } from "../src/index.ts";
 import { video } from "./helpers.ts";
 
 const words = parseTranscript(JSON.stringify([
@@ -38,6 +38,15 @@ describe("narration", () => {
     expect(found.map((w) => w.text)).toEqual(["Mirror", "images", "twins"]);
     expect(found[0]!.start).toBe(1);
     expect(found[2]!.start).toBe(60.5);
+  });
+
+  it("moves a word timed in a pause to where the sound starts", () => {
+    // Sound from 0 to 1 s and from 2 to 3 s, in slices of a tenth.
+    const peaks = Array.from({ length: 30 }, (_, i) => (i < 10 || i >= 20 ? 0.5 : 0));
+    const moved = snapToSound([{ text: "one", start: 0.2, end: 0.9 }, { text: "two", start: 1.5, end: 1.9 }], peaks, 3);
+    expect(moved[0]!.start).toBe(0.2);
+    expect(moved[1]!.start).toBeCloseTo(2);
+    expect(moved[1]!.end).toBeGreaterThan(2);
   });
 
   it("builds timings from taps", () => {

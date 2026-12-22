@@ -15,7 +15,7 @@ fn sidecar(script: &str) -> Result<PathBuf, String> {
     Ok(Path::new(script).with_extension("narration.json"))
 }
 
-fn is_audio(path: &str) -> bool {
+pub(crate) fn is_audio(path: &str) -> bool {
     Path::new(path)
         .extension()
         .and_then(|e| e.to_str())
