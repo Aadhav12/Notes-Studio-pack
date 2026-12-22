@@ -31,8 +31,8 @@ A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 A script imports them from `@notes/components`. There are 33, each with `enter()`, `exit()`, named
 `parts` and a README in `packages/components/src`. Flashcards also have `turn()` and quizzes `reveal()`.
 
-- **Library** (editor toolbar): a still of every component. Clicking one writes it into the scene after
-  the statement the cursor is in, in free space on the page.
+- **Library tab**: every component drawing itself, with its code and settings. **Add to my scene** writes
+  it into the script after the statement the cursor is in, in free space on the page.
 - **Save as component**: shift-click objects in the preview, then save them under a name. The file goes
   in a `components` folder next to the script, which must be saved first. Text becomes a setting
   (`text1`, `text2`, ...); loops, variables and animations made in the script are not kept. A shift-click
@@ -43,6 +43,11 @@ mark to show it literally.
 
 Simpler than they will be: the equation is one fraction, charts have no automatic ticks, and molecules
 take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector panel is not built.
+
+## Guide
+
+The **Guide** tab explains how to use the app. Its text is `apps/desktop/src/guide/content.ts`; update it in
+every phase. The window opens maximized and F11 makes it full screen.
 
 ## Layout
 

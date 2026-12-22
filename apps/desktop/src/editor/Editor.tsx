@@ -43,7 +43,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial,
     const view = monaco.editor.create(host.current!, {
       model, automaticLayout: true, minimap: { enabled: false }, fontFamily: '"Cascadia Code", Consolas, "Courier New", monospace',
       fontSize: 14, lineHeight: 22, tabSize: 2, scrollBeyondLastLine: false, renderLineHighlight: "line",
-      padding: { top: 8 }, lineNumbersMinChars: 3, folding: false, overviewRulerLanes: 0, fixedOverflowWidgets: true, wordWrap: "on", wrappingIndent: "indent",
+      padding: { top: 8 }, lineNumbersMinChars: 3, folding: false, overviewRulerLanes: 0, scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false }, hideCursorInOverviewRuler: true, overviewRulerBorder: false, fixedOverflowWidgets: true, wordWrap: "on", wrappingIndent: "indent",
     });
     editor.current = view;
     const comments = view.createDecorationsCollection(commentDecorations(model));

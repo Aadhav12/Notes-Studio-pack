@@ -11,6 +11,11 @@
 [data-plain="true"] { --chrome-font: "Segoe UI", system-ui, sans-serif; --chrome-caps: "Segoe UI", system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
+/* Scrollbars: a thin pencil line that darkens under the pointer. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule); border: 2px solid transparent; background-clip: content-box; border-radius: 8px 5px 7px 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--quiet); background-clip: content-box; }
 .nk-app { height: 100%; background: var(--paper); color: var(--text); font: 400 var(--body)/1.25 var(--chrome-font); font-synthesis: none; }
 .nk-app :is(button, input, select) { font: inherit; color: inherit; }
 .nk-small { font-size: max(14px, 0.85em); font-weight: 600; }

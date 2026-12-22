@@ -56,10 +56,23 @@
 .export-setup { display: grid; gap: 12px; justify-items: start; min-width: 340px; }
 .export-audio { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .export-progress { display: block; width: 340px; height: 14px; accent-color: var(--ink); }
-.editor-page.with-library { grid-template-columns: minmax(320px, 2fr) minmax(0, 3fr) 300px; }
-.library { overflow: auto; min-height: 0; padding: 0 6px 8px; }
-.library h3 { margin: 10px 0 4px; font-weight: 400; }
-.library .nk-asset { width: 100%; margin-bottom: 6px; }
-.library .nk-asset-art { height: 140px; }
-.library-still { display: block; width: 260px; max-width: 100%; height: auto; max-height: 140px; }
+.library-page { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: 18px; min-height: 0; padding: 8px 14px 10px; }
+.library-list, .library-detail, .guide-body, .guide-page nav { overflow: auto; min-height: 0; }
+.library-list { padding: 0 8px 12px 0; }
+.library-list h3 { margin: 12px 0 4px; font-weight: 400; }
+.library-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.library-tiles .nk-asset { width: 100%; height: 100%; }
+.library-tiles .nk-asset-art { height: 90px; }
+.library-tiles [aria-current="true"] { background: var(--tint); border-radius: 12px; }
+.library-tiles .library-picture { display: block; width: 100%; max-height: 90px; object-fit: contain; }
+.library-detail { padding: 0 12px 30px 4px; }
+.library-detail > * { max-width: 900px; }
+.library-detail > div > .library-picture { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px var(--rule); }
+.library-detail h3 { margin: 22px 0 6px; }
+.code-block { font: 14px/1.5 var(--font-code); white-space: pre-wrap; border-left: 3px solid var(--tint); margin: 8px 0; padding: 6px 12px; user-select: text; }
+.guide-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; min-height: 0; padding: 12px 24px; }
+.guide-page nav { display: grid; align-content: start; justify-items: start; gap: 4px; }
+.guide-page nav button { background: none; border: 0; padding: 2px 0; cursor: pointer; text-align: left; }
+.guide-body { padding-bottom: 40px; }
+.guide-body section { max-width: 820px; margin-bottom: 26px; }
 .preview-aids .aid-picked rect { stroke-width: 2; stroke-dasharray: 7 5; }

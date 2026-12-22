@@ -35,6 +35,10 @@ export function applyTheme(paper: PaperId, pen: PenId): void {
     ],
     colors: {
       "editor.background": c.paper,
+      "scrollbar.shadow": "#00000000",
+      "scrollbarSlider.background": `${c.rule}80`,
+      "scrollbarSlider.hoverBackground": c.rule,
+      "scrollbarSlider.activeBackground": `${c.quiet}80`,
       "editor.foreground": c.text,
       "editorLineNumber.foreground": c.quiet,
       "editorLineNumber.activeForeground": ink,

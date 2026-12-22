@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import * as components from "@notes/components";
 import * as studio from "@notes/engine/studio.ts";
 import { componentSource, lineForNode, momentForLine, sceneBounds, stateAt, topNode, type Movie, type NodeData } from "@notes/engine";
@@ -6,7 +6,6 @@ import type { FontLibrary } from "@notes/strokefont";
 import { Button, Checkbox, Dialog, Divider, Icon, TextField, Tooltip } from "@notes/ui";
 import { loadFonts } from "../fonts.ts";
 import { canUseFiles, openScript, readComponents, saveScript, writeComponent } from "../files.ts";
-import { LibraryPanel } from "../library/LibraryPanel.tsx";
 import { freeSpot, insertComponent, type Insertion } from "../library/insert.ts";
 import { Builder, type BuildResult } from "../worker/builder.ts";
 import { Preview, type Aids } from "../preview/Preview.tsx";
@@ -33,7 +32,12 @@ function lastFile(): OpenFile {
   return { path: null, saved: sample };
 }
 
-export function EditorPage({ settings }: { settings: Settings }) {
+export interface EditorPageHandle {
+  /** Writes a library component into the script. */
+  insert(item: Insertion): void;
+}
+
+export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onSaved(saved: Record<string, string>): void }>(function EditorPage({ settings, onSaved }, ref) {
   const editor = useRef<EditorHandle>(null);
   const builder = useRef<Builder>(null);
   const source = useRef(localStorage.getItem(DRAFT) ?? sample);
@@ -54,7 +58,6 @@ export function EditorPage({ settings }: { settings: Settings }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const movieRef = useRef<Movie | null>(null);
-  const [showLibrary, setShowLibrary] = useState(false);
   const [saved, setSaved] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [naming, setNaming] = useState<{ name: string; problem: string } | null>(null);
@@ -64,8 +67,9 @@ export function EditorPage({ settings }: { settings: Settings }) {
     const found = path && canUseFiles ? await readComponents(path) : {};
     builder.current!.modules = found;
     setSaved(found);
+    onSaved(found);
     builder.current!.build(source.current);
-  }, []);
+  }, [onSaved]);
 
   const remember = (next: OpenFile) => {
     localStorage.setItem(FILE, JSON.stringify(next));
@@ -176,6 +180,8 @@ export function EditorPage({ settings }: { settings: Settings }) {
     }
   };
 
+  useImperativeHandle(ref, () => ({ insert }));
+
   const picked = movie ? selected.filter((id) => movie.roots.includes(id)) : [];
   const saveComponent = async () => {
     const name = naming!.name.trim();
@@ -188,7 +194,7 @@ export function EditorPage({ settings }: { settings: Settings }) {
       await writeComponent(file.path!, name, componentSource(name, movie!, stateAt(movie!, time), picked));
       setNaming(null);
       setSelected([]);
-      setShowLibrary(true);
+      setSpeed(`Saved ${name}. It is in the Library tab.`);
       await useComponents(file.path);
     } catch (e) {
       setNaming({ name, problem: e instanceof Error ? e.message : String(e) });
@@ -216,13 +222,12 @@ export function EditorPage({ settings }: { settings: Settings }) {
   const name = file.path ? file.path.split(/[\\/]/).pop() : "Unsaved scene";
 
   return (
-    <main className={`editor-page${showLibrary ? " with-library" : ""}`}>
+    <main className="editor-page">
       <div className="editor-column">
         <div className="toolbar">
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
           <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
-          <Button variant="toggle" aria-pressed={showLibrary} onClick={() => setShowLibrary(!showLibrary)}>Library</Button>
           {picked.length > 0 && (
             <Button onClick={() => setNaming({ name: "", problem: "" })} disabled={!canUseFiles || !file.path}>
               Save {picked.length} as component
@@ -256,8 +261,6 @@ export function EditorPage({ settings }: { settings: Settings }) {
         <Preview movie={movie} fonts={fonts} time={time} look={settings} aids={aids} selected={picked} onPick={onPick} onDrawn={onDrawn} />
       </div>
 
-      {showLibrary && <LibraryPanel fonts={fonts} look={settings} saved={saved} onInsert={insert} />}
-
       <div className="timeline-row">
         <Divider />
         <TimelineStrip movie={movie} time={time} onSeek={setTime} onPick={(target, end) => { jump(target); setTime(end); }} />
@@ -273,4 +276,4 @@ export function EditorPage({ settings }: { settings: Settings }) {
       </Dialog>
     </main>
   );
-}
+});
