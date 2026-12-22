@@ -69,6 +69,8 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** Closed outlines that are filled, not stroked: typeset maths. Writing wipes them on from the left. */
+  solid?: boolean;
   /** Later shapes of a pen object, which the "morph" property blends between: 1 is the first of these. */
   keys?: [number, number][][][];
   /** Not yet drawn until something writes it: the back of a card, say. */

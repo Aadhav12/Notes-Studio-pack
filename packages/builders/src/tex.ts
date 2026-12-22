@@ -1,8 +1,9 @@
 // KaTeX lays the maths out; this reads where it put things (SPEC 3 and 6). Units are ems, y downwards.
 import katex from "katex";
+import type { MathFontName } from "./mathfonts.ts";
 
 export type Item =
-  | { kind: "symbol"; char: string; x: number; y: number; size: number; w: number; height: number; depth: number; big: boolean }
+  | { kind: "symbol"; char: string; x: number; y: number; size: number; w: number; font: MathFontName }
   | { kind: "rule"; x: number; y: number; w: number }
   | { kind: "radical"; x: number; top: number; bottom: number; w: number; sign: number };
 
@@ -18,6 +19,24 @@ interface Box {
   pathName?: string;
 }
 interface Set { items: Item[]; w: number }
+
+const FONTS: Record<string, MathFontName> = {
+  mathnormal: "Math-Italic", boldsymbol: "Math-BoldItalic", mathbf: "Main-Bold", textbf: "Main-Bold", mathit: "Main-Italic", textit: "Main-Italic",
+  amsrm: "AMS-Regular", mathbb: "AMS-Regular", textbb: "AMS-Regular", mathcal: "Caligraphic-Regular", mathfrak: "Fraktur-Regular",
+  mathscr: "Script-Regular", mathsf: "SansSerif-Regular", textsf: "SansSerif-Regular", mathtt: "Typewriter-Regular", texttt: "Typewriter-Regular",
+  "small-op": "Size1-Regular", "large-op": "Size2-Regular", size1: "Size1-Regular", size2: "Size2-Regular", size3: "Size3-Regular", size4: "Size4-Regular",
+};
+
+/** The KaTeX font a symbol is set in, from its own classes or those of the delimiter around it. */
+function fontFor(classes: string[], from: string[]): MathFontName {
+  const own = classes.find((c) => FONTS[c]);
+  if (own) return FONTS[own]!;
+  if (from.includes("delimsizing") || from.some((c) => /^delim-size/.test(c))) {
+    const at = [...from].reverse().find((c) => /^(delim-)?size[1-4]$/.test(c));
+    if (at) return `Size${at.at(-1)}-Regular` as MathFontName;
+  }
+  return "Main-Regular";
+}
 
 const SIZES = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.44, 1.728, 2.074, 2.488];
 const em = (value: string | undefined) => (value ? parseFloat(value) : 0);
@@ -43,18 +62,18 @@ function place(box: Box, size: number, from: string[]): Set {
   const left = em(style.marginLeft) * size, right = em(style.marginRight) * size;
   if (box.text !== undefined) {
     const w = ((box.width ?? 0) + (box.italic ?? 0)) * size;
-    const big = classes.includes("large-op") || classes.includes("small-op") || from.includes("delimsizing") || from.includes("mult");
     // The stroke through ≠ is a glyph of no width, laid over what follows.
     const own = box.text === "\uE020" ? 0.778 : (box.width ?? 0);
     const items: Item[] = box.text.trim() && box.text !== "\u200b"
-      ? [{ kind: "symbol", char: box.text, x: left, y: em(style.top) * size, size, w: own * size, height: (box.height ?? 0) * size, depth: (box.depth ?? 0) * size, big }]
+      ? [{ kind: "symbol", char: box.text, x: left, y: em(style.top) * size, size, w: own * size, font: fontFor(classes, from) }]
       : [];
     return { items, w: left + w + right };
   }
   // Arrows over vectors are the one stretchy mark drawn so far.
   if (box.pathName) {
     if (box.pathName !== "vec") throw new Error("eq() cannot draw that stretchy mark yet");
-    return { items: [{ kind: "symbol", char: "\u20d7", x: 0, y: 0, size, w: 0.47 * size, height: 0.71 * size, depth: 0, big: false }], w: 0.47 * size };
+    // A small arrow, raised to sit over the letter as KaTeX's does.
+    return { items: [{ kind: "symbol", char: "\u2192", x: 0, y: -0.42 * size, size: 0.47 * size, w: 0.47 * size, font: "Main-Regular" }], w: 0.47 * size };
   }
   if (classes.includes("rlap")) return { items: row(box.children ?? [], size, [...from, ...classes]).items, w: 0 };
   if (classes.includes("strut") || classes.includes("pstrut")) return { items: [], w: 0 };

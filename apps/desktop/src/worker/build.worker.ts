@@ -3,11 +3,11 @@ import { compile, compilePlain } from "@notes/engine/compile.ts";
 import { execute, ScriptError, type ScriptModule } from "@notes/engine/execute.ts";
 import * as components from "@notes/components";
 import { eq, graph } from "@notes/builders";
-import { loadFonts } from "../fonts.ts";
+import { loadFonts, loadMathFonts } from "../fonts.ts";
 import type { BuildReply, BuildRequest } from "./protocol.ts";
 
 const reply = (message: BuildReply) => self.postMessage(message);
-const fonts = loadFonts();
+const fonts = Promise.all([loadFonts(), loadMathFonts()]).then(([library]) => library);
 void fonts.then(() => reply({ type: "ready" }));
 
 /** A module from a blob URL, so the page needs no permission to eval. */

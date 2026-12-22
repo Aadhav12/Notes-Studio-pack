@@ -1,7 +1,10 @@
+import { addMathFont, mathFontNames } from "@notes/builders";
 import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "@notes/strokefont";
 
 const urls = import.meta.glob<string>("../../../assets/fonts/*.ttf", { query: "?url", import: "default", eager: true });
 const strokeUrls = import.meta.glob<string>("../../../assets/strokes/*.json", { query: "?url", import: "default", eager: true });
+
+const mathUrls = import.meta.glob<string>("../../../node_modules/katex/dist/fonts/*.ttf", { query: "?url", import: "default", eager: true });
 
 function read(files: Record<string, string>, file: string): Promise<Response> {
   const url = Object.entries(files).find(([path]) => path.endsWith(`/${file}`))?.[1];
@@ -26,4 +29,9 @@ export async function loadFonts(): Promise<FontLibrary> {
     ),
   );
   return library;
+}
+
+/** KaTeX's fonts, for equations. */
+export async function loadMathFonts(): Promise<void> {
+  await Promise.all(mathFontNames.map(async (name) => addMathFont(name, createFont(await read(mathUrls, `KaTeX_${name}.ttf`).then((r) => r.arrayBuffer()), `KaTeX_${name}`, 400))));
 }

@@ -26,43 +26,51 @@ export const colors = {
     "paper": "#FFFFFF",
     "text": "#101516",
     "quiet": "#3F5054",
-    "rule": "#A9C6CC",
     "pens": {
       "cyan": {
         "ink": "#2E7D8C",
-        "tint": "#D6EAEE"
+        "tint": "#D6EAEE",
+        "rule": "#A7C8CF"
       },
       "magenta": {
         "ink": "#9C4674",
-        "tint": "#F3DCE8"
+        "tint": "#F3DCE8",
+        "rule": "#D5B1C5"
       },
       "yellow": {
         "ink": "#86690F",
-        "tint": "#F6EBC3"
+        "tint": "#F6EBC3",
+        "rule": "#CCC09A"
       },
       "green": {
         "ink": "#3B7A4B",
-        "tint": "#D9ECDC"
+        "tint": "#D9ECDC",
+        "rule": "#ADC7B3"
       },
       "red": {
         "ink": "#B0413B",
-        "tint": "#F7DEDB"
+        "tint": "#F7DEDB",
+        "rule": "#DEAFAD"
       },
       "blue": {
         "ink": "#3A62A8",
-        "tint": "#DCE6F6"
+        "tint": "#DCE6F6",
+        "rule": "#ACBDDA"
       },
       "purple": {
         "ink": "#7050A0",
-        "tint": "#E8DFF4"
+        "tint": "#E8DFF4",
+        "rule": "#C3B6D7"
       },
       "orange": {
         "ink": "#AD5516",
-        "tint": "#FBE3CF"
+        "tint": "#FBE3CF",
+        "rule": "#DDB89D"
       },
       "graphite": {
         "ink": "#5A6468",
-        "tint": "#E3E7E8"
+        "tint": "#E3E7E8",
+        "rule": "#BABEC0"
       }
     }
   },
@@ -70,43 +78,51 @@ export const colors = {
     "paper": "#25292B",
     "text": "#F4F8F9",
     "quiet": "#B4C2C6",
-    "rule": "#56676C",
     "pens": {
       "cyan": {
         "ink": "#8CC6D0",
-        "tint": "#33616B"
+        "tint": "#33616B",
+        "rule": "#506B70"
       },
       "magenta": {
         "ink": "#E0A0C0",
-        "tint": "#70405A"
+        "tint": "#70405A",
+        "rule": "#745B6A"
       },
       "yellow": {
         "ink": "#E3CB80",
-        "tint": "#66561F"
+        "tint": "#66561F",
+        "rule": "#756D4F"
       },
       "green": {
         "ink": "#95CBA1",
-        "tint": "#3A6546"
+        "tint": "#3A6546",
+        "rule": "#546D5D"
       },
       "red": {
         "ink": "#EC9D94",
-        "tint": "#7A3B37"
+        "tint": "#7A3B37",
+        "rule": "#795A57"
       },
       "blue": {
         "ink": "#9DBAEC",
-        "tint": "#3B5486"
+        "tint": "#3B5486",
+        "rule": "#57667C"
       },
       "purple": {
         "ink": "#BFA6E6",
-        "tint": "#5B4680"
+        "tint": "#5B4680",
+        "rule": "#665E7A"
       },
       "orange": {
         "ink": "#F0B07C",
-        "tint": "#7C4A22"
+        "tint": "#7C4A22",
+        "rule": "#7A624D"
       },
       "graphite": {
         "ink": "#C3CDD0",
-        "tint": "#4C565A"
+        "tint": "#4C565A",
+        "rule": "#676E70"
       }
     }
   },
@@ -114,43 +130,51 @@ export const colors = {
     "paper": "#121516",
     "text": "#F4F8F9",
     "quiet": "#A9B8BC",
-    "rule": "#46565B",
     "pens": {
       "cyan": {
         "ink": "#7DB9C4",
-        "tint": "#1F444C"
+        "tint": "#1F444C",
+        "rule": "#3F5A5F"
       },
       "magenta": {
         "ink": "#D48BB0",
-        "tint": "#4F2239"
+        "tint": "#4F2239",
+        "rule": "#634757"
       },
       "yellow": {
         "ink": "#D9BE6A",
-        "tint": "#4A3D12"
+        "tint": "#4A3D12",
+        "rule": "#665C39"
       },
       "green": {
         "ink": "#83BC90",
-        "tint": "#234A2E"
+        "tint": "#234A2E",
+        "rule": "#415B49"
       },
       "red": {
         "ink": "#E0857C",
-        "tint": "#57231F"
+        "tint": "#57231F",
+        "rule": "#694441"
       },
       "blue": {
         "ink": "#8AA9E0",
-        "tint": "#243A66"
+        "tint": "#243A66",
+        "rule": "#44536B"
       },
       "purple": {
         "ink": "#AE93DA",
-        "tint": "#3D2C5E"
+        "tint": "#3D2C5E",
+        "rule": "#544A68"
       },
       "orange": {
         "ink": "#E59F66",
-        "tint": "#5A3212"
+        "tint": "#5A3212",
+        "rule": "#6B4F38"
       },
       "graphite": {
         "ink": "#AAB5B9",
-        "tint": "#333B3E"
+        "tint": "#333B3E",
+        "rule": "#52585A"
       }
     }
   }

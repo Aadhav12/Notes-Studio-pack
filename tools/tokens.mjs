@@ -14,15 +14,17 @@ const resolve = (value, theme) => {
   return value[theme];
 };
 const pens = [...byName.keys()].filter((n) => n.endsWith("-ink")).map((n) => n.slice(0, -4));
+// Ruled lines take the pen's hue, thinned into the paper, so nothing stays cyan under another pen.
+const mix = (a, b, share) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, "0")).join("").toUpperCase();
 const colors = Object.fromEntries(
   themes.map((theme) => [theme, {
     paper: resolve(byName.get("paper"), theme),
     text: resolve(byName.get("text"), theme),
     quiet: resolve(byName.get("quiet"), theme),
-    rule: resolve(byName.get("rule"), theme),
     pens: Object.fromEntries(pens.map((p) => [p, {
       ink: resolve(byName.get(`${p}-ink`), theme),
       tint: resolve(byName.get(`${p}-tint`), theme),
+      rule: mix(resolve(byName.get(`${p}-ink`), theme), resolve(byName.get("paper"), theme), 0.42),
     }])),
   }]),
 );
@@ -46,10 +48,10 @@ export const radius = ${json(px(src.radius))} as const;
 let css = header.replace("//", "/*").replace("\n", " */\n");
 for (const theme of themes) {
   const c = colors[theme];
-  const vars = [["paper", c.paper], ["text", c.text], ["quiet", c.quiet], ["rule", c.rule],
-    ...pens.flatMap((p) => [[`${p}-ink`, c.pens[p].ink], [`${p}-tint`, c.pens[p].tint]])];
+  const vars = [["paper", c.paper], ["text", c.text], ["quiet", c.quiet],
+    ...pens.flatMap((p) => [[`${p}-ink`, c.pens[p].ink], [`${p}-tint`, c.pens[p].tint], [`${p}-rule`, c.pens[p].rule]])];
   css += `[data-paper="${theme}"] {\n${vars.map(([k, v]) => `  --${k}: ${v};`).join("\n")}\n  color-scheme: ${theme === "white" ? "light" : "dark"};\n}\n`;
 }
-for (const p of pens) css += `[data-pen="${p}"] { --ink: var(--${p}-ink); --tint: var(--${p}-tint); }\n`;
+for (const p of pens) css += `[data-pen="${p}"] { --ink: var(--${p}-ink); --tint: var(--${p}-tint); --rule: var(--${p}-rule); }\n`;
 writeFileSync(new URL("packages/tokens/src/tokens.css", root), css);
 console.log(`tokens: ${themes.length} papers, ${pens.length} pens`);

@@ -8,7 +8,7 @@ export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule";
 
 export function roleColor(role: ColorRole, paper: PaperId, pen: PenId): string {
   const theme = colors[paper];
-  return role === "ink" || role === "tint" ? theme.pens[pen][role] : theme[role];
+  return role === "ink" || role === "tint" || role === "rule" ? theme.pens[pen][role] : theme[role];
 }
 
 /** WCAG contrast ratio between two #RRGGBB colours. */

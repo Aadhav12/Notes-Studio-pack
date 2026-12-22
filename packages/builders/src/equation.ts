@@ -1,12 +1,10 @@
-// eq(latex): each symbol is its own pen object, written in reading order.
-import { adopt, build, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
+// eq(latex): each symbol is its own object, typeset as LaTeX and revealed in reading order.
+import { adopt, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
 import { all, group, sequence, strokes } from "@notes/engine/studio.ts";
 import { BODY_SIZE } from "@notes/engine/model.ts";
-import { pickCut } from "@notes/strokefont/cuts.ts";
-import { smooth, type Point, type Stroke } from "@notes/engine/pen.ts";
-import { random } from "@notes/engine/random.ts";
+import type { Point, Stroke } from "@notes/engine/pen.ts";
 import { layoutTex, type Item } from "./tex.ts";
-import { signs, tall } from "./symbols.ts";
+import { glyph, type MathFontName } from "./mathfonts.ts";
 
 export interface EquationOptions extends NodeOptions {
   /** The size of the lettering, as for text. */
@@ -22,51 +20,30 @@ export type Equation = NodeHandle & {
   morph(tex: string, seconds?: number): Animation;
 };
 
-const ALIASES: Record<string, string> = { "-": "−", "∼": "≈", "·": "⋅", "∙": "⋅", "|": "∣", "ϵ": "ε", "∏": "∏", "⁡": "" };
+const box = (x: number, y: number, w: number, h: number): Stroke => [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
 
-const read = (spec: string, at: (x: number, y: number) => Point): Stroke[] => spec.split(";").map((part) => {
-  const curved = part.trim().startsWith("~");
-  const points = part.trim().replace("~", "").split(/\s+/).map((pair) => {
-    const [x, y] = pair.split(",").map(Number);
-    return at(x!, y!);
-  });
-  return curved ? smooth(points, false, 4) : points;
-});
-
-/** The pen lines of one laid-out item, in scene units. */
+/** The outlines of one laid-out item, in scene units. */
 function draw(item: Item, unit: number): { key: string; lines: Stroke[] } {
-  const r = random(`${item.kind} ${item.kind === "symbol" ? item.char : ""} ${item.x}`);
-  const wobble = () => r.noise(unit * 0.008);
   if (item.kind === "rule") {
-    const y = item.y * unit, x = item.x * unit, w = item.w * unit;
-    return { key: "bar", lines: [smooth([[x, y + wobble()], [x + w / 2, y + wobble() * 2], [x + w, y + wobble()]])] };
+    const thick = Math.max(1.6, unit * 0.04);
+    return { key: "bar", lines: [box(item.x * unit, item.y * unit - thick / 2, item.w * unit, thick)] };
   }
   if (item.kind === "radical") {
-    const x = item.x * unit, top = item.top * unit + unit * 0.04, bottom = item.bottom * unit, sign = item.sign * unit;
-    return { key: "root", lines: [[[x + sign * 0.1, bottom - (bottom - top) * 0.4], [x + sign * 0.32, bottom - (bottom - top) * 0.45], [x + sign * 0.55, bottom], [x + sign * 0.9, top + wobble()], [x + item.w * unit, top + wobble()]]] };
+    // The surd from the maths fonts, stretched to the height of what it covers, with the bar over it.
+    const x = item.x * unit, top = item.top * unit, bottom = item.bottom * unit, sign = item.sign * unit;
+    const tall = (item.bottom - item.top) / (item.sign / 0.833);
+    const font: MathFontName = tall < 1.3 ? "Main-Regular" : tall < 1.9 ? "Size1-Regular" : tall < 2.5 ? "Size2-Regular" : tall < 3.1 ? "Size3-Regular" : "Size4-Regular";
+    const surd = glyph("√", font)!;
+    const xs = surd.flat().map((p) => p[0]), ys = surd.flat().map((p) => p[1]);
+    const low = Math.min(...ys), high = Math.max(...ys), left = Math.min(...xs), wide = Math.max(...xs) - left;
+    const thick = Math.max(1.6, unit * 0.04);
+    const lines = surd.map((l) => l.map(([px, py]): Point => [x + ((px - left) / wide) * sign, bottom - ((py - low) / (high - low)) * (bottom - top)]));
+    return { key: "root", lines: [...lines, box(x + sign - 1, top, item.w * unit - sign + 1, thick)] };
   }
-  const char = ALIASES[item.char] ?? item.char;
-  const size = item.size * unit, x0 = item.x * unit, base = item.y * unit, w = item.w * unit;
-  if (item.big && tall[char]) {
-    const top = base - item.height * unit, high = (item.height + item.depth) * unit;
-    return { key: char, lines: read(tall[char]!, (x, y) => [x0 + x * w + wobble(), top + (1 - y) * high + wobble()]) };
-  }
-  if (signs[char]) return { key: char, lines: read(signs[char]!, (x, y) => [x0 + x * w + wobble(), base - y * size + wobble()]) };
-
-  const font = build().fonts.get("hand", pickCut("hand", size, BODY_SIZE));
-  // Scale the hand's capitals to the height KaTeX set its own.
-  const cap = Math.max(...font.strokes(font.shape("H").glyphs[0]!.id)!.flatMap((s) => s.points.map((p) => p[1])));
-  const scale = (size * 0.68) / cap;
-  const glyph = font.shape(char).glyphs[0];
-  const found = glyph && glyph.id ? font.strokes(glyph.id) : null;
-  if (found?.length) {
-    const advance = glyph!.advance * scale;
-    const squeeze = w && advance > w * 1.15 ? (w * 1.15) / advance : 1;
-    const left = x0 + (w - advance * squeeze) / 2;
-    return { key: char, lines: found.map((s) => s.points.map(([px, py]): Point => [left + px * scale * squeeze, base - py * scale])) };
-  }
-  if (tall[char]) return { key: char, lines: read(tall[char]!, (x, y) => [x0 + x * w, base + item.depth * unit - y * (item.height + item.depth) * unit]) };
-  throw new Error(`eq() cannot write "${item.char}" by hand yet`);
+  const size = item.size * unit, x0 = item.x * unit, base = item.y * unit;
+  const lines = glyph(item.char, item.font);
+  if (!lines) throw new Error(`eq() has no glyph for "${item.char}"`);
+  return { key: item.char, lines: lines.map((l) => l.map(([x, y]): Point => [x0 + x * size, base - y * size])) };
 }
 
 interface Drawn { key: string; lines: Stroke[] }
@@ -81,7 +58,11 @@ function symbols(tex: string, size: number): Drawn[] {
   return all.map((d) => ({ key: d.key, lines: d.lines.map((l) => l.map(([x, y]): Point => [x - left, y - top])) }));
 }
 
-const make = (d: Drawn) => strokes(d.lines, { name: d.key });
+function make(d: Drawn): NodeHandle {
+  const node = strokes(d.lines, { name: d.key });
+  node.data.solid = true;
+  return node;
+}
 const start = (d: Drawn): Point => [Math.min(...d.lines.flat().map((p) => p[0])), Math.min(...d.lines.flat().map((p) => p[1]))];
 
 export function eq(tex: string, options: EquationOptions = {}): Equation {

@@ -61,8 +61,9 @@ h2.nk-caps { font-size: 1.35em; font-weight: 400; }
 
 .nk-field { display: grid; gap: 3px; }
 .nk-frame { position: relative; display: flex; }
-.nk-frame > :is(input, select) { flex: 1; background: transparent; border: 0; padding: 6px 10px; min-width: 0; }
-.nk-frame > select option { background: var(--paper); color: var(--text); }
+.nk-frame > :is(input, .nk-select-button) { flex: 1; background: transparent; border: 0; padding: 6px 10px; min-width: 0; }
+.nk-select { position: relative; }
+.nk-select-button { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; text-align: left; white-space: nowrap; min-width: 110px; }
 
 .nk-tabs { display: flex; gap: 6px; }
 .nk-tabs .nk-button { font-family: var(--chrome-caps); text-transform: uppercase; font-size: 1.35em; font-weight: 400; }
@@ -74,9 +75,14 @@ h2.nk-caps { font-size: 1.35em; font-weight: 400; }
 .nk-menu .nk-button { justify-content: flex-start; }
 .nk-menu .nk-button > .nk-deco { display: none; }
 .nk-menu .nk-button:is(:hover, :focus-visible) > .nk-deco { display: block; }
+/* The swipe shows where you are, so no ring as well; the chosen option is in pen colour. */
+.nk-menu .nk-button:focus-visible { outline: none; }
+.nk-menu .nk-button[aria-selected="true"] { color: var(--ink); }
+.nk-options { z-index: 40; min-width: 100%; max-height: 320px; overflow: auto; }
 .nk-tip { bottom: calc(100% + 8px); left: 50%; translate: -50% 0; width: max-content; max-width: 260px; padding: 6px 10px; transform: rotate(0.6deg); }
 
-.nk-dialog { position: fixed; border: 0; padding: 22px 26px; background: var(--paper); color: var(--text); min-width: 340px; max-width: min(560px, 90vw); overflow: visible; transform: rotate(-0.4deg); }
+.nk-dialog { position: fixed; border: 0; padding: 22px 26px; background: transparent; color: var(--text); min-width: 340px; max-width: min(560px, 90vw); overflow: visible; transform: rotate(-0.4deg); }
+.nk-dialog > .nk-deco { z-index: -1; }
 .nk-dialog::backdrop { background: color-mix(in srgb, #000 45%, transparent); }
 .nk-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 

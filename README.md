@@ -48,11 +48,11 @@ take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector p
 
 `eq()` and `graph()` are imported from `@notes/studio`; the Guide tab has a worked script for each.
 
-- **Equations:** KaTeX does the layout and its boxes are read without a browser. Every symbol is drawn
-  with the pen, in reading order. Greek and maths signs are hand-written centre lines in
-  `packages/builders/src/symbols.ts`; letters and digits come from Notes Hand. `morph()` slides symbols
-  that stay. Very tall brackets and stretchy marks (underbrace, long arrows) are refused with a message.
-  This relies on KaTeX's internal `__renderToHTMLTree`, so upgrade KaTeX with the tests.
+- **Equations:** KaTeX does the layout and its boxes are read without a browser. Symbols are the filled
+  outlines of KaTeX's fonts (ordinary LaTeX), wiped on in reading order. Hand-drawn replacements are to
+  go in `packages/builders/src/mathfonts.ts`. `morph()` slides symbols that stay. Stretchy marks
+  (underbrace, long arrows) are refused with a message. This relies on KaTeX's internal
+  `__renderToHTMLTree`, so upgrade KaTeX with the tests.
 - **Graphs:** `curve.to(f)` moves a curve with its label, guides and crossing points. Shading does not
   move, and axis ranges and ticks are fixed once made.
 

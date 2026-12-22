@@ -106,6 +106,7 @@ export class NodeHandle {
   naturalSeconds(): number {
     const { swipe, strokes, text, seed } = this.data;
     if (this.children.length) return this.children.reduce((sum, c) => sum + c.naturalSeconds(), 0);
+    if (this.data.solid) return Math.max(0.12, this.data.bounds.w / 500);
     if (swipe) return Math.max(0.25, strokes!.reduce((sum, s) => sum + Math.max(...s.map((p) => p[0])) - Math.min(...s.map((p) => p[0])), 0) / 1800);
     if (text) return timed(textPath(text, (weight) => build().fonts.get(text.family, weight), seed)).total;
     return strokes ? timed(shapePath(strokes)).total : 0;

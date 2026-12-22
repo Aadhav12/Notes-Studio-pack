@@ -81,8 +81,8 @@ export default scene("My first video", function* (s) {
   {
     title: "Equations",
     text: [
-      "eq takes LaTeX and writes it by hand, symbol by symbol, in reading order. Use String.raw so that backslashes stay as they are.",
-      "morph changes it into another equation: symbols that stay slide across, the rest fade out or are written. Most school maths works; very tall brackets and stretchy marks such as underbraces do not yet.",
+      "eq takes LaTeX and typesets it in the usual LaTeX fonts, revealing it symbol by symbol in reading order. Hand-drawn maths letters will replace these later. Use String.raw so that backslashes stay as they are.",
+      "morph changes it into another equation: symbols that stay slide across, the rest fade out or appear. Most school maths works; stretchy marks such as underbraces and long arrows do not yet.",
     ],
     code: `import { scene, eq, wait } from "@notes/studio";
 

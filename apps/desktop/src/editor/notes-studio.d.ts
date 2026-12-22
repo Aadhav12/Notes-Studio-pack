@@ -94,7 +94,7 @@ declare module "@notes/studio" {
     /** Turns into another equation: symbols that stay slide to their new places. */
     morph(tex: string, seconds?: number): Animation;
   };
-  /** An equation in LaTeX, written by hand in reading order. */
+  /** An equation in LaTeX, revealed symbol by symbol in reading order. */
   export function eq(tex: string, options?: EquationOptions): Equation;
 
   export interface GraphOptions extends NodeOptions {

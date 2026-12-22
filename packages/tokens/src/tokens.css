@@ -3,83 +3,107 @@
   --paper: #FFFFFF;
   --text: #101516;
   --quiet: #3F5054;
-  --rule: #A9C6CC;
   --cyan-ink: #2E7D8C;
   --cyan-tint: #D6EAEE;
+  --cyan-rule: #A7C8CF;
   --magenta-ink: #9C4674;
   --magenta-tint: #F3DCE8;
+  --magenta-rule: #D5B1C5;
   --yellow-ink: #86690F;
   --yellow-tint: #F6EBC3;
+  --yellow-rule: #CCC09A;
   --green-ink: #3B7A4B;
   --green-tint: #D9ECDC;
+  --green-rule: #ADC7B3;
   --red-ink: #B0413B;
   --red-tint: #F7DEDB;
+  --red-rule: #DEAFAD;
   --blue-ink: #3A62A8;
   --blue-tint: #DCE6F6;
+  --blue-rule: #ACBDDA;
   --purple-ink: #7050A0;
   --purple-tint: #E8DFF4;
+  --purple-rule: #C3B6D7;
   --orange-ink: #AD5516;
   --orange-tint: #FBE3CF;
+  --orange-rule: #DDB89D;
   --graphite-ink: #5A6468;
   --graphite-tint: #E3E7E8;
+  --graphite-rule: #BABEC0;
   color-scheme: light;
 }
 [data-paper="charcoal"] {
   --paper: #25292B;
   --text: #F4F8F9;
   --quiet: #B4C2C6;
-  --rule: #56676C;
   --cyan-ink: #8CC6D0;
   --cyan-tint: #33616B;
+  --cyan-rule: #506B70;
   --magenta-ink: #E0A0C0;
   --magenta-tint: #70405A;
+  --magenta-rule: #745B6A;
   --yellow-ink: #E3CB80;
   --yellow-tint: #66561F;
+  --yellow-rule: #756D4F;
   --green-ink: #95CBA1;
   --green-tint: #3A6546;
+  --green-rule: #546D5D;
   --red-ink: #EC9D94;
   --red-tint: #7A3B37;
+  --red-rule: #795A57;
   --blue-ink: #9DBAEC;
   --blue-tint: #3B5486;
+  --blue-rule: #57667C;
   --purple-ink: #BFA6E6;
   --purple-tint: #5B4680;
+  --purple-rule: #665E7A;
   --orange-ink: #F0B07C;
   --orange-tint: #7C4A22;
+  --orange-rule: #7A624D;
   --graphite-ink: #C3CDD0;
   --graphite-tint: #4C565A;
+  --graphite-rule: #676E70;
   color-scheme: dark;
 }
 [data-paper="black"] {
   --paper: #121516;
   --text: #F4F8F9;
   --quiet: #A9B8BC;
-  --rule: #46565B;
   --cyan-ink: #7DB9C4;
   --cyan-tint: #1F444C;
+  --cyan-rule: #3F5A5F;
   --magenta-ink: #D48BB0;
   --magenta-tint: #4F2239;
+  --magenta-rule: #634757;
   --yellow-ink: #D9BE6A;
   --yellow-tint: #4A3D12;
+  --yellow-rule: #665C39;
   --green-ink: #83BC90;
   --green-tint: #234A2E;
+  --green-rule: #415B49;
   --red-ink: #E0857C;
   --red-tint: #57231F;
+  --red-rule: #694441;
   --blue-ink: #8AA9E0;
   --blue-tint: #243A66;
+  --blue-rule: #44536B;
   --purple-ink: #AE93DA;
   --purple-tint: #3D2C5E;
+  --purple-rule: #544A68;
   --orange-ink: #E59F66;
   --orange-tint: #5A3212;
+  --orange-rule: #6B4F38;
   --graphite-ink: #AAB5B9;
   --graphite-tint: #333B3E;
+  --graphite-rule: #52585A;
   color-scheme: dark;
 }
-[data-pen="cyan"] { --ink: var(--cyan-ink); --tint: var(--cyan-tint); }
-[data-pen="magenta"] { --ink: var(--magenta-ink); --tint: var(--magenta-tint); }
-[data-pen="yellow"] { --ink: var(--yellow-ink); --tint: var(--yellow-tint); }
-[data-pen="green"] { --ink: var(--green-ink); --tint: var(--green-tint); }
-[data-pen="red"] { --ink: var(--red-ink); --tint: var(--red-tint); }
-[data-pen="blue"] { --ink: var(--blue-ink); --tint: var(--blue-tint); }
-[data-pen="purple"] { --ink: var(--purple-ink); --tint: var(--purple-tint); }
-[data-pen="orange"] { --ink: var(--orange-ink); --tint: var(--orange-tint); }
-[data-pen="graphite"] { --ink: var(--graphite-ink); --tint: var(--graphite-tint); }
+[data-pen="cyan"] { --ink: var(--cyan-ink); --tint: var(--cyan-tint); --rule: var(--cyan-rule); }
+[data-pen="magenta"] { --ink: var(--magenta-ink); --tint: var(--magenta-tint); --rule: var(--magenta-rule); }
+[data-pen="yellow"] { --ink: var(--yellow-ink); --tint: var(--yellow-tint); --rule: var(--yellow-rule); }
+[data-pen="green"] { --ink: var(--green-ink); --tint: var(--green-tint); --rule: var(--green-rule); }
+[data-pen="red"] { --ink: var(--red-ink); --tint: var(--red-tint); --rule: var(--red-rule); }
+[data-pen="blue"] { --ink: var(--blue-ink); --tint: var(--blue-tint); --rule: var(--blue-rule); }
+[data-pen="purple"] { --ink: var(--purple-ink); --tint: var(--purple-tint); --rule: var(--purple-rule); }
+[data-pen="orange"] { --ink: var(--orange-ink); --tint: var(--orange-tint); --rule: var(--orange-rule); }
+[data-pen="graphite"] { --ink: var(--graphite-ink); --tint: var(--graphite-tint); --rule: var(--graphite-rule); }

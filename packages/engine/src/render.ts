@@ -81,6 +81,10 @@ export class CanvasRenderer implements Renderer {
   private draw(node: NodeData, progress: number, look: Look, scale: number, morph = 0): void {
     const ctx = this.ctx;
     const shaped = node.keys && morph > 0 ? blend([node.strokes!, ...node.keys], morph) : null;
+    if (node.solid) {
+      if (progress > 0) this.solid(node, shaped ?? node.strokes!, progress, look);
+      return;
+    }
     if (node.fill && node.strokes && progress > 0) {
       ctx.save();
       ctx.globalAlpha *= progress;
@@ -104,6 +108,21 @@ export class CanvasRenderer implements Renderer {
       trace(ctx, stroke);
       ctx.stroke();
     });
+  }
+
+  private solid(node: NodeData, outlines: Stroke[], progress: number, look: Look): void {
+    const ctx = this.ctx, { x, y, w, h } = node.bounds;
+    ctx.save();
+    if (progress < 1) {
+      ctx.beginPath();
+      ctx.rect(x - 1, y - 1, (w + 2) * progress, h + 2);
+      ctx.clip();
+    }
+    ctx.fillStyle = roleColor(node.color, look.paper, look.pen);
+    ctx.beginPath();
+    for (const line of outlines) line.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.fill();
+    ctx.restore();
   }
 
   /** Each ==highlight== follows the pen along the words it lies under. */

@@ -103,18 +103,61 @@ export function TextField({ label, value, onChange, placeholder }: { label: stri
   );
 }
 
+/** A drop-down list on its own slip of paper, in place of the system's. */
 export function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const items = () => [...root.current!.querySelectorAll<HTMLButtonElement>('[role="option"]')];
+  useEffect(() => {
+    if (!open) return;
+    (items()[options.findIndex((o) => o.value === value)] ?? items()[0])?.focus();
+    const away = (e: PointerEvent) => !root.current!.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const close = () => {
+    setOpen(false);
+    root.current!.querySelector("button")!.focus();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!open) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault(); // or a dialog around it would close too
+      return close();
+    }
+    if (e.key === "Tab") return setOpen(false);
+    const list = items();
+    const next = step(e.key, list.indexOf(document.activeElement as HTMLButtonElement), list.length, "ArrowUp", "ArrowDown");
+    if (next === null) return;
+    e.preventDefault();
+    list[next]!.focus();
+  };
   return (
-    <label className="nk-field">
-      <span className="nk-small nk-quiet">{label}</span>
+    <div className="nk-field nk-select" ref={root} onKeyDown={onKeyDown}>
+      <span className="nk-small nk-quiet" id={id}>{label}</span>
       <Frame>
-        <select value={value} onChange={(e) => onChange(e.target.value as T)}>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+        <button type="button" className="nk-select-button" aria-haspopup="listbox" aria-expanded={open} aria-labelledby={`${id} ${id}-value`} onClick={() => setOpen(!open)}>
+          <span id={`${id}-value`}>{options.find((o) => o.value === value)?.label}</span>
+          <Icon name="chevron" />
+        </button>
       </Frame>
-    </label>
+      {open && (
+        <Note className="nk-menu nk-options" role="listbox">
+          {options.map((o) => (
+            <Button key={o.value} variant="primary" role="option" aria-selected={o.value === value} tabIndex={-1} onClick={() => { close(); onChange(o.value); }}>
+              {o.label}
+            </Button>
+          ))}
+        </Note>
+      )}
+    </div>
   );
 }
 
@@ -221,7 +264,14 @@ export function Dialog({ open, onClose, title, children, actions }: { open: bool
     <dialog ref={ref} className="nk-dialog" aria-labelledby={id} onClose={onClose}>
       {open && (
         <>
-          <Deco className="nk-draw" draw={(w, h, r) => [{ stroke: box(r, 4, 4, w - 8, h - 8, 2.4) }]} />
+          {/* The paper is filled inside the pen line, so nothing shows outside it. */}
+          <Deco
+            className="nk-draw"
+            draw={(w, h, r) => {
+              const stroke = box(r, 4, 4, w - 8, h - 8, 2.4);
+              return [{ cls: "nk-paper", closed: true, stroke }, { stroke }];
+            }}
+          />
           <h2 className="nk-caps" id={id}>{title}</h2>
           <div>{children}</div>
           <div className="nk-dialog-actions">{actions}</div>

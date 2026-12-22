@@ -19,7 +19,7 @@ ts.typescriptDefaults.addExtraLib(studioTypes, "file:///node_modules/@types/note
 
 /** The editor theme: keywords and numbers in the pen colour, operators quiet (SPEC 10). */
 export function applyTheme(paper: PaperId, pen: PenId): void {
-  const c = colors[paper], ink = c.pens[pen].ink;
+  const c = colors[paper], { ink, tint, rule } = c.pens[pen];
   const hex = (v: string) => v.slice(1);
   monaco.editor.defineTheme("notes", {
     base: paper === "white" ? "vs" : "vs-dark",
@@ -36,8 +36,8 @@ export function applyTheme(paper: PaperId, pen: PenId): void {
     colors: {
       "editor.background": c.paper,
       "scrollbar.shadow": "#00000000",
-      "scrollbarSlider.background": `${c.rule}80`,
-      "scrollbarSlider.hoverBackground": c.rule,
+      "scrollbarSlider.background": `${rule}80`,
+      "scrollbarSlider.hoverBackground": rule,
       "scrollbarSlider.activeBackground": `${c.quiet}80`,
       "editor.foreground": c.text,
       "editorLineNumber.foreground": c.quiet,
@@ -48,7 +48,22 @@ export function applyTheme(paper: PaperId, pen: PenId): void {
       "editor.lineHighlightBackground": `${c.pens[pen].tint}66`,
       "editor.lineHighlightBorder": "#00000000",
       "editorWidget.background": c.paper,
-      "editorWidget.border": c.rule,
+      "editorWidget.border": rule,
+      // Monaco's own blues, replaced by the pen.
+      "focusBorder": ink,
+      "input.background": c.paper,
+      "inputOption.activeBorder": ink,
+      "inputOption.activeBackground": tint,
+      "editor.findMatchBackground": tint,
+      "editor.findMatchBorder": ink,
+      "editor.findMatchHighlightBackground": `${tint}99`,
+      "editorSuggestWidget.highlightForeground": ink,
+      "editorSuggestWidget.focusHighlightForeground": ink,
+      "editorSuggestWidget.selectedBackground": tint,
+      "editorSuggestWidget.selectedForeground": c.text,
+      "list.highlightForeground": ink,
+      "textLink.foreground": ink,
+      "progressBar.background": ink,
       "editorBracketHighlight.foreground1": c.quiet,
       "editorBracketHighlight.foreground2": c.quiet,
       "editorBracketHighlight.foreground3": c.quiet,

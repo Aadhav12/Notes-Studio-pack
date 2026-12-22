@@ -6,7 +6,7 @@ export interface BuilderItem extends Insertion { title: string; category: string
 export const builderItems: BuilderItem[] = [
   {
     name: "eq", title: "Equation builder", category: "Builders", from: "@notes/studio", example: "{}",
-    about: "Any equation in LaTeX, written by hand in reading order. morph() turns it into another, sliding the symbols that stay.",
+    about: "Any equation in LaTeX, typeset and revealed in reading order. morph() turns it into another, sliding the symbols that stay.",
     lines: [
       "const {c} = {s}.add(eq(String.raw`x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}`, { size: 56, at: {at} }));",
       "yield* {c}.enter();",
