@@ -1,6 +1,7 @@
 // Marks made on top of another object: the highlighter, and boxes, rings and underlines.
 import type { PenId } from "@notes/tokens";
-import { NodeHandle, build, union } from "./build.ts";
+import { NodeHandle, union } from "./build.ts";
+import { parseRich } from "./rich.ts";
 import { box, line, smooth, swipe, type Point, type Stroke } from "./pen.ts";
 import { random } from "./random.ts";
 import type { Bounds } from "./model.ts";
@@ -20,22 +21,20 @@ function regions(target: NodeHandle, words?: string): Bounds[] {
     if (words !== undefined) throw new Error("Only text has words to mark");
     return [bounds];
   }
-  const font = build().fonts.get(text.family, text.weight);
-  const width = (s: string) => (font.shape(s).advance * text.size) / font.unitsPerEm;
   const joined = text.lines.map((l) => l.text).join(" ");
-  const from = words === undefined ? 0 : joined.toUpperCase().indexOf(words.toUpperCase());
+  const from = words === undefined ? 0 : joined.toUpperCase().indexOf(parseRich(words).text.toUpperCase());
   if (from < 0 || words === "") throw new Error(`"${words}" is not in this text`);
-  const to = words === undefined ? joined.length : from + words.length;
+  const to = words === undefined ? joined.length : from + parseRich(words).text.length;
   const out: Bounds[] = [];
   let start = 0;
-  for (const l of text.lines) {
-    const a = Math.max(0, from - start), b = Math.min(l.text.length, to - start);
-    if (b > a) {
-      const x = l.x + width(l.text.slice(0, a));
-      out.push({ x, y: l.baseline - text.size * 0.74, w: l.x + width(l.text.slice(0, b)) - x, h: text.size * 0.96 });
+  text.lines.forEach((l, row) => {
+    const hit = text.glyphs.filter((g) => g.line === row && g.at >= from - start && g.at < to - start);
+    if (hit.length) {
+      const x = Math.min(...hit.map((g) => g.x));
+      out.push({ x, y: l.baseline - text.size * 0.74, w: Math.max(...hit.map((g) => g.x + g.advance)) - x, h: text.size * 0.96 });
     }
     start += l.text.length + 1;
-  }
+  });
   return out;
 }
 

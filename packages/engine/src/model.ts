@@ -13,7 +13,24 @@ export type NodeKind = "group" | "path" | "text" | "mask" | "image";
 export interface Bounds { x: number; y: number; w: number; h: number }
 
 /** A shaped letter: `x`, `y` is its origin on the baseline. */
-export interface Glyph { id: number; x: number; y: number; advance: number; word: number; line: number }
+export interface Glyph {
+  id: number;
+  x: number;
+  y: number;
+  advance: number;
+  word: number;
+  line: number;
+  /** Index of its character in the line's text. */
+  at: number;
+  /** Set for subscripts and superscripts, which use a smaller size and its own cut. */
+  size?: number;
+  weight?: number;
+  /** Written in the pen colour. */
+  ink?: boolean;
+}
+
+/** A highlighter swipe behind glyphs `from` to `to`, drawn as they are written. */
+export interface TextMark extends Bounds { from: number; to: number }
 
 export interface TextLine { text: string; x: number; baseline: number }
 
@@ -24,6 +41,7 @@ export interface TextData {
   value: string;
   glyphs: Glyph[];
   lines: TextLine[];
+  marks: TextMark[];
 }
 
 export interface NodeData {

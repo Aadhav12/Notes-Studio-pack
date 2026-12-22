@@ -104,6 +104,17 @@ export function arrow(r: Random, points: Point[], head = 14, wobble = 1): Stroke
   return [path, [barb(0.5), tip, barb(-0.5)]];
 }
 
+/** Slanting pencil shading inside a box. */
+export function hatch(r: Random, x: number, y: number, w: number, h: number, gap = 14): Stroke[] {
+  const out: Stroke[] = [];
+  for (let k = gap * 0.6; k < w + h; k += gap) {
+    const a: Point = [x + Math.min(k, w), y + Math.max(0, k - w)];
+    const b: Point = [x + Math.max(0, k - h), y + Math.min(k, h)];
+    out.push([a, [b[0] + r.noise(1.1), b[1] + r.noise(1.1)]]);
+  }
+  return out;
+}
+
 /** The outline of a highlighter swipe, to be filled. */
 export function swipe(key: string, x: number, y: number, w: number, h: number): Stroke {
   const r = random(key);

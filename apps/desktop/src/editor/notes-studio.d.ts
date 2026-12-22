@@ -79,6 +79,10 @@ declare module "@notes/studio" {
   export function highlight(target: NodeHandle, options?: MarkOptions): NodeHandle;
   /** A box, ring or underline that fits around an object or some of its words. */
   export function around(target: NodeHandle, shape: "box" | "circle" | "underline", options?: MarkOptions & { padding?: number }): NodeHandle;
+  /** Straight edges from point to point, closed. */
+  export function polygon(points: Point[], options?: ShapeOptions): NodeHandle;
+  /** Pencil shading across a box. */
+  export function hatch(x: number, y: number, width: number, height: number, options?: NodeOptions & { gap?: number }): NodeHandle;
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;
@@ -94,4 +98,35 @@ declare module "@notes/studio" {
   export function nextTo(node: NodeHandle, target: NodeHandle, side: "left" | "right" | "above" | "below", gap?: number): void;
   /** Seeded randomness: the same key always gives the same numbers. */
   export function random(key: string | number): { next(): number; noise(spread: number): number };
+}
+
+// Keep in step with packages/components.
+declare module "@notes/components" {
+  import type { Animation, NodeHandle, Pen, Point } from "@notes/studio";
+
+  export interface Common {
+    /** Top left, in scene units. */
+    at?: Point;
+    /** Body text size; the rest of the component follows from it. */
+    size?: number;
+    accent?: Pen;
+    opacity?: number;
+    name?: string;
+  }
+  export type Component<P> = NodeHandle & {
+    readonly parts: P;
+    /** Draws the whole component, part after part. */
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+  };
+
+  export function sectionTitle(props: Common & { text: string; note?: string; underline?: boolean }): Component<{ heading: NodeHandle; underline: NodeHandle[]; note: NodeHandle | null }>;
+  export function callout(props: Common & { title: string; text: string; width?: number }): Component<{ title: NodeHandle; text: NodeHandle }>;
+  export function stepList(props: Common & { steps: (string | { text: string; detail?: string })[]; width?: number }): Component<{ steps: NodeHandle[] }>;
+  export function barChart(
+    props: Common & { data: { label: string; value: number }[]; unit?: string; highlight?: number; horizontal?: boolean; title?: string; max?: number },
+  ): Component<{ title: NodeHandle | null; axis: NodeHandle; bars: NodeHandle[] }>;
+  export function tetraCentre(
+    props: Common & { top: string; left: string; back: string; front: string; mirrored?: boolean; tint?: boolean; caption?: string },
+  ): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }>;
 }

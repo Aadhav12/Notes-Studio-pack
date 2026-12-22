@@ -39,9 +39,9 @@ export function momentForLine(movie: Movie, line: number, edge: "start" | "end")
   return edge === "end" ? Math.max(...entries.map((e) => e.start + e.duration)) : Math.min(...entries.map((e) => e.start));
 }
 
-/** The line to jump to for an object: where the script made it. */
+/** The line to jump to for an object: where the script made it, or the component it is part of. */
 export function lineForNode(movie: Movie, id: string): number | null {
-  const node = movie.nodes[id];
-  const loc = node?.locs[0];
-  return loc === undefined ? null : movie.locs[loc]!.line;
+  let node: Movie["nodes"][string] | undefined = movie.nodes[id];
+  while (node && !node.locs.length) node = node.parent ? movie.nodes[node.parent] : undefined;
+  return node ? movie.locs[node.locs[0]!]!.line : null;
 }

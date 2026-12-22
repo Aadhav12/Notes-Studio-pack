@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
+import { sceneBounds, stateAt } from "../../../packages/engine/src/index.ts";
 import { penIds } from "../../../packages/tokens/src/index.ts";
 import * as studio from "../../../packages/engine/src/studio.ts";
+import * as components from "../../../packages/components/src/index.ts";
 import { video } from "../../../packages/engine/test/helpers.ts";
 import { sample } from "../src/editor/sample.ts";
 import { demo } from "../src/pen/demo.ts";
+import { componentDemo } from "../src/pen/componentDemo.ts";
 
 const types = readFileSync(new URL("../src/editor/notes-studio.d.ts", import.meta.url), "utf8");
 
@@ -22,7 +25,10 @@ function check(source: string) {
 
 describe("the script types and the sample", () => {
   it("declare every function a script can import", () => {
-    const declared = [...types.matchAll(/export function (\w+)/g)].map((m) => m[1]).sort();
+    const [studioTypes, componentTypes] = types.split('declare module "@notes/components"') as [string, string];
+    const declaredIn = (part: string) => [...part.matchAll(/export function (\w+)/g)].map((m) => m[1]).sort();
+    const declared = declaredIn(studioTypes);
+    expect(declaredIn(componentTypes)).toEqual(Object.keys(components).sort());
     const real = Object.keys(studio).filter((k) => k !== "stage").sort();
     expect(declared).toEqual(real);
   });
@@ -34,6 +40,18 @@ describe("the script types and the sample", () => {
   it("type-check and run the pen test scene", () => {
     expect(check(demo)).toEqual([]);
     expect(video(demo).warnings).toEqual([]);
+  });
+
+  it("type-check and run the component scene", () => {
+    expect(check(componentDemo)).toEqual([]);
+    const movie = video(componentDemo);
+    expect(movie.warnings).toEqual([]);
+    const frame = stateAt(movie, movie.duration);
+    for (const id of movie.roots) {
+      const b = sceneBounds(movie, frame, movie.nodes[id]!);
+      expect(b.x + b.w, movie.nodes[id]!.name).toBeLessThan(1920);
+      expect(b.y + b.h, movie.nodes[id]!.name).toBeLessThan(1080);
+    }
   });
 
   it("run without warnings", () => {

@@ -1,7 +1,7 @@
 // The module a script sees as "@notes/studio". Keep studio.d.ts in step with it.
 import type { ColorRole } from "@notes/tokens";
 import { Animation, NodeHandle, build, checkedGap, textNode, waitFor, type NodeOptions, type Playable, type TextOptions } from "./build.ts";
-import { arrow as penArrow, box, line as penLine, ring, smooth, type Point, type Stroke } from "./pen.ts";
+import { arrow as penArrow, box, hatch as penHatch, line as penLine, ring, smooth, type Point, type Stroke } from "./pen.ts";
 import { around, highlight } from "./annotate.ts";
 import { random } from "./random.ts";
 import { BODY_SIZE, type Bounds } from "./model.ts";
@@ -88,6 +88,16 @@ export const path = (points: Point[], options: ShapeOptions & { closed?: boolean
   if (points.length < 2) throw new Error("path() needs at least two points");
   return shape("path", `${points.join(" ")} ${!!options.closed}`, options, () => [smooth(points, options.closed)]);
 };
+
+/** Straight edges from point to point, closed: a wedge, say, when filled. */
+export const polygon = (points: Point[], options: ShapeOptions = {}) => {
+  if (points.length < 3) throw new Error("polygon() needs at least three points");
+  return shape("polygon", points.join(" "), options, () => [[...points, points[0]!]]);
+};
+
+/** Pencil shading across a box, in the pen colour. */
+export const hatch = (x: number, y: number, width: number, height: number, options: NodeOptions & { gap?: number } = {}) =>
+  shape("hatch", `${x} ${y} ${width} ${height} ${options.gap ?? 14}`, { color: "ink", ...options }, (seed) => penHatch(random(seed), x, y, width, height, options.gap));
 
 export function group(children: NodeHandle[], options: NodeOptions = {}): NodeHandle {
   for (const child of children) {

@@ -1,5 +1,6 @@
 // How the pen writes: the strokes of a piece of text, and how long each part takes.
 import type { Font } from "@notes/strokefont/font.ts";
+import type { ColorRole } from "@notes/tokens";
 import type { TextData } from "./model.ts";
 import type { Point, Stroke } from "./pen.ts";
 import { random } from "./random.ts";
@@ -12,6 +13,10 @@ export interface PenPath {
   speed: number;
   /** Extra distance charged per radian of turning, so that the hand slows on curves. */
   bend: number;
+  /** For each stroke, a colour role where it differs from the node's. */
+  colors?: (ColorRole | undefined)[];
+  /** The first and last stroke under each of the text's highlights. */
+  marks?: { first: number; last: number }[];
 }
 
 const LIFT = 0.04, WORD_GAP = 0.11, LINE_GAP = 0.18;
@@ -22,25 +27,34 @@ export function shapePath(strokes: Stroke[]): PenPath {
 }
 
 /** The pen paths of laid-out text, with a slight wobble that depends only on the node's seed. */
-export function textPath(text: TextData, font: Font, seed: string): PenPath {
-  const { size, glyphs } = text;
-  const scale = size / font.unitsPerEm;
-  const out: PenPath = { strokes: [], pauses: [], speed: size * 30, bend: size * 0.12 };
+export function textPath(text: TextData, fontFor: (weight: number) => Font, seed: string): PenPath {
+  const out: PenPath = { strokes: [], pauses: [], speed: text.size * 30, bend: text.size * 0.12, colors: [] };
   const r = random(seed);
+  const spans: { first: number; last: number }[] = [];
   let last: { word: number; line: number } | null = null;
-  for (const glyph of glyphs) {
+  text.glyphs.forEach((glyph, n) => {
+    const size = glyph.size ?? text.size;
+    const font = fontFor(glyph.weight ?? text.weight);
+    const scale = size / font.unitsPerEm;
     const strokes = font.strokes(glyph.id);
-    if (!strokes) continue;
+    if (!strokes) return;
     const dx = r.noise(size * 0.012), dy = r.noise(size * 0.016), phase = r.next() * 6.3;
+    const first = out.strokes.length;
     strokes.forEach((stroke, i) => {
       out.strokes.push(stroke.points.map(([px, py]): Point => {
         const x = px * scale, y = py * scale;
         return [glyph.x + x + dx + Math.sin((y / size) * 5 + phase) * size * 0.008, glyph.y - y + dy];
       }));
       out.pauses.push(!last ? 0 : i ? LIFT : last.line !== glyph.line ? LINE_GAP : last.word !== glyph.word ? WORD_GAP : LIFT);
+      out.colors!.push(glyph.ink ? "ink" : undefined);
       last = glyph;
     });
-  }
+    text.marks.forEach((mark, m) => {
+      if (n < mark.from || n > mark.to) return;
+      spans[m] = { first: spans[m]?.first ?? first, last: out.strokes.length - 1 };
+    });
+  });
+  out.marks = spans;
   return out;
 }
 

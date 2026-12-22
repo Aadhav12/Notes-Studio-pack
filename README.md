@@ -26,6 +26,12 @@ copies into the app from your computer the first time you run or build it; set `
 H.264 stores colour at half resolution, so the edges of thin coloured lines are slightly softer than in the preview.
 A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 
+## Components (Phase 4, in progress)
+
+`import { sectionTitle, callout, stepList, barChart, tetraCentre } from "@notes/components";` — each has
+`enter()`, `exit()` and named `parts`, and a README in `packages/components/src`. Text takes `[[colour]]`,
+`==highlight==`, `~subscript~` and `^superscript^`; write a backslash before a mark to show it literally.
+
 ## Layout
 
 | Folder | What it holds |
@@ -34,6 +40,7 @@ A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 | `packages/engine` | scene model, timeline, `stateAt`, compile step, pen geometry, canvas renderer |
 | `packages/strokefont` | stroke-font format, HarfBuzz shaping, cut-for-size table |
 | `packages/tokens` | generated from `design/tokens.json` |
+| `packages/components` | the components a script can import |
 | `packages/ui` | the Notes Kit controls |
 
 ## Differences from the spec

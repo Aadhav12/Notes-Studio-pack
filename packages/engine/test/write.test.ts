@@ -7,7 +7,7 @@ export default scene("x", function* (s) {
 ${body}
 });`;
 const named = (movie: Movie, name: string): NodeData => Object.values(movie.nodes).find((n) => n.name === name)!;
-const pathOf = (n: NodeData) => textPath(n.text!, fonts.get(n.text!.family, n.text!.weight), n.seed);
+const pathOf = (n: NodeData) => textPath(n.text!, (weight) => fonts.get(n.text!.family, weight), n.seed);
 const length = (strokes: [number, number][][]) => strokes.reduce((sum, s) => sum + s.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - s[i]![0], p[1] - s[i]![1]), 0), 0);
 
 describe("the pen", () => {

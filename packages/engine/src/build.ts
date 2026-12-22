@@ -3,9 +3,10 @@ import type { ColorRole, PenId } from "@notes/tokens";
 import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { hash } from "./random.ts";
+import { parseRich, type Style } from "./rich.ts";
 import type { Point } from "./pen.ts";
 import { shapePath, textPath, timed } from "./write.ts";
-import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop, type TextLine } from "./model.ts";
+import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop, type TextLine, type TextMark, type Glyph } from "./model.ts";
 
 const MAX_ENTRIES = 20000;
 const MAX_NODES = 5000;
@@ -106,7 +107,7 @@ export class NodeHandle {
     const { swipe, strokes, text, seed } = this.data;
     if (this.children.length) return this.children.reduce((sum, c) => sum + c.naturalSeconds(), 0);
     if (swipe) return Math.max(0.25, strokes!.reduce((sum, s) => sum + Math.max(...s.map((p) => p[0])) - Math.min(...s.map((p) => p[0])), 0) / 1800);
-    if (text) return timed(textPath(text, build().fonts.get(text.family, text.weight), seed)).total;
+    if (text) return timed(textPath(text, (weight) => build().fonts.get(text.family, weight), seed)).total;
     return strokes ? timed(shapePath(strokes)).total : 0;
   }
 
@@ -258,6 +259,9 @@ export interface TextOptions extends NodeOptions {
   lineHeight?: number;
 }
 
+const SCRIPT_SIZE = 0.67;
+const SCRIPT_SHIFT = { sub: 0.18, sup: -0.38 };
+
 /** Lays out text with its top left at the node's origin. */
 export function textNode(value: string, options: TextOptions, defaults: { size: number; family: FontFamily; lineHeight: number; name: string }): NodeHandle {
   const b = build();
@@ -265,46 +269,100 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
   const lineHeight = (options.lineHeight ?? defaults.lineHeight) * size;
   const weight = pickCut(family, size, BODY_SIZE);
   const font = b.fonts.get(family, weight);
-  const scale = size / font.unitsPerEm;
-  const shown = family === "caps" ? value.toUpperCase() : value;
-  const measure = (s: string) => font.shape(s).advance * scale;
+  const small = size * SCRIPT_SIZE, smallWeight = pickCut(family, small, BODY_SIZE);
+  const smallFont = b.fonts.get(family, smallWeight);
 
-  const lines: string[] = [];
-  for (const paragraph of shown.split("\n")) {
-    let line = "";
-    for (const word of paragraph.split(" ")) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && options.width && measure(next) > options.width) {
-        lines.push(line);
-        line = word;
-      } else line = next;
+  const rich = parseRich(value);
+  let shown = rich.text;
+  let styles: Style[] = rich.styles;
+  if (family === "caps") {
+    // Upper case can be longer than lower (ß), so the styles follow character by character.
+    shown = "";
+    styles = [];
+    for (let i = 0; i < rich.text.length; i++) {
+      const upper = rich.text[i]!.toUpperCase();
+      shown += upper;
+      for (let k = 0; k < upper.length; k++) styles.push(rich.styles[i]!);
     }
-    lines.push(line);
   }
 
-  const shaped = lines.map((line) => font.shape(line));
-  const widest = Math.max(0, ...shaped.map((s) => s.advance * scale));
-  const boxWidth = options.width ?? widest;
+  /** Shapes characters `from` to `to`, a run at a time where the size changes. */
+  const shape = (from: number, to: number) => {
+    const glyphs: (Omit<Glyph, "word" | "line" | "at" | "y"> & { char: number; y: number })[] = [];
+    let width = 0;
+    for (let start = from; start < to; ) {
+      const script = styles[start]!.script;
+      let end = start + 1;
+      while (end < to && styles[end]!.script === script) end++;
+      const runFont = script ? smallFont : font, runSize = script ? small : size;
+      const scale = runSize / runFont.unitsPerEm;
+      const run = runFont.shape(shown.slice(start, end));
+      for (const g of run.glyphs) {
+        const char = start + g.cluster;
+        glyphs.push({
+          id: g.id, x: width + g.x * scale, y: (script ? SCRIPT_SHIFT[script] * size : 0) - g.y * scale, advance: g.advance * scale, char,
+          ...(script && { size: small, weight: smallWeight }),
+          ...(styles[char]!.ink && { ink: true }),
+        });
+      }
+      width += run.advance * scale;
+      start = end;
+    }
+    return { glyphs, width };
+  };
+
+  const ranges: [number, number][] = [];
+  let offset = 0;
+  for (const paragraph of shown.split("\n")) {
+    let start = offset, end = offset, at = offset;
+    for (const word of paragraph.split(" ")) {
+      const wordEnd = at + word.length;
+      if (end > start && options.width && shape(start, wordEnd).width > options.width) {
+        ranges.push([start, end]);
+        start = at;
+      }
+      end = wordEnd;
+      at = wordEnd + 1;
+    }
+    ranges.push([start, end]);
+    offset += paragraph.length + 1;
+  }
+
+  const shaped = ranges.map(([from, to]) => shape(from, to));
+  const boxWidth = options.width ?? Math.max(0, ...shaped.map((s) => s.width));
+  const scale = size / font.unitsPerEm;
   const half = (lineHeight - (font.ascender - font.descender) * scale) / 2;
   const laid: TextLine[] = [];
+  const glyphs: Glyph[] = [];
+  const marks: TextMark[] = [];
   let word = 0;
-  const glyphs = shaped.flatMap((line, row) => {
-    const free = boxWidth - line.advance * scale;
+  shaped.forEach((line, row) => {
+    const [from, to] = ranges[row]!;
+    const free = boxWidth - line.width;
     const x0 = options.align === "center" ? free / 2 : options.align === "right" ? free : 0;
     const baseline = row * lineHeight + half + font.ascender * scale;
-    laid.push({ text: lines[row]!, x: x0, baseline });
+    laid.push({ text: shown.slice(from, to), x: x0, baseline });
     word++;
-    return line.glyphs.map((g) => {
-      if (lines[row]![g.cluster] === " ") word++;
-      return { id: g.id, x: x0 + g.x * scale, y: baseline - g.y * scale, advance: g.advance * scale, word, line: row };
-    });
+    let open: TextMark | null = null;
+    for (const { char, x, y, ...g } of line.glyphs) {
+      if (shown[char] === " ") word++;
+      const index = glyphs.push({ ...g, x: x0 + x, y: baseline + y, word, line: row, at: char - from }) - 1;
+      if (!styles[char]!.mark) open = null;
+      else if (open) {
+        open.w = x0 + x + g.advance - open.x;
+        open.to = index;
+      } else {
+        open = { x: x0 + x, y: baseline - size * 0.74, w: g.advance, h: size * 0.96, from: index, to: index };
+        marks.push(open);
+      }
+    }
   });
 
   return new NodeHandle(
     {
       kind: "text", content: `${family} ${size} ${value}`, name: defaults.name,
-      bounds: { x: 0, y: 0, w: boxWidth, h: lines.length * lineHeight },
-      text: { family, weight, size, value, glyphs, lines: laid },
+      bounds: { x: 0, y: 0, w: boxWidth, h: ranges.length * lineHeight },
+      text: { family, weight, size, value, glyphs, lines: laid, marks },
     },
     options,
   );

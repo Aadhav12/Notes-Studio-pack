@@ -2,7 +2,7 @@
 import { colors, roleColor, type PaperId, type PenId } from "@notes/tokens";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { BODY_SIZE, SCENE_HEIGHT, SCENE_WIDTH, type Movie, type NodeData } from "./model.ts";
-import { penWidth, type Stroke } from "./pen.ts";
+import { penWidth, swipe as swipeOutline, type Stroke } from "./pen.ts";
 import { shapePath, textPath, timed, written, type TimedPath } from "./write.ts";
 import type { Frame } from "./evaluate.ts";
 
@@ -50,7 +50,9 @@ export class CanvasRenderer implements Renderer {
     ctx.translate(-ax, -ay);
   }
 
-  private node(movie: Movie, frame: Frame, node: NodeData, look: Look, inherited: number, parentScale = 1): void {
+  private node(movie: Movie, frame: Frame, node: NodeData, outer: Look, inherited: number, parentScale = 1): void {
+    // A pen colour set on a group or component carries down to its parts.
+    const look = node.pen ? { ...outer, pen: node.pen } : outer;
     const s = frame[node.id]!;
     const alpha = inherited * s.opacity;
     const scale = parentScale * s.scale;
@@ -71,33 +73,58 @@ export class CanvasRenderer implements Renderer {
     let path = this.timings.get(node);
     if (!path) {
       const { text } = node;
-      this.timings.set(node, (path = timed(text ? textPath(text, this.fonts.get(text.family, text.weight), node.seed) : shapePath(node.strokes!))));
+      this.timings.set(node, (path = timed(text ? textPath(text, (weight) => this.fonts.get(text.family, weight), node.seed) : shapePath(node.strokes!))));
     }
     return path;
   }
 
   private draw(node: NodeData, progress: number, look: Look, scale: number): void {
     const ctx = this.ctx;
-    const pen = node.pen ?? look.pen;
     if (node.fill && node.strokes && progress > 0) {
       ctx.save();
       ctx.globalAlpha *= progress;
-      ctx.fillStyle = roleColor(node.fill, look.paper, pen);
+      ctx.fillStyle = roleColor(node.fill, look.paper, look.pen);
       for (const stroke of node.strokes) {
         trace(ctx, stroke);
         ctx.fill();
       }
       ctx.restore();
     }
-    ctx.strokeStyle = roleColor(node.color, look.paper, pen);
+    const timedPath = this.path(node);
+    this.textMarks(node, timedPath, progress, look);
+    const color = roleColor(node.color, look.paper, look.pen);
     // One pen: scaling an object must not thicken its lines.
     ctx.lineWidth = penWidth(BODY_SIZE) / Math.abs(scale);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    for (const stroke of written(this.path(node), progress)) {
+    written(timedPath, progress).forEach((stroke, i) => {
+      const role = timedPath.path.colors?.[i];
+      ctx.strokeStyle = role ? roleColor(role, look.paper, look.pen) : color;
       trace(ctx, stroke);
       ctx.stroke();
-    }
+    });
+  }
+
+  /** Each ==highlight== follows the pen along the words it lies under. */
+  private textMarks(node: NodeData, { path, times, total }: TimedPath, progress: number, look: Look): void {
+    node.text?.marks.forEach((mark, i) => {
+      const span = path.marks?.[i];
+      if (!span) return;
+      const start = times[span.first]![0]!, end = times[span.last]!.at(-1)!;
+      const done = progress >= 1 ? 1 : (progress * total - start) / (end - start || 1);
+      if (done <= 0) return;
+      const ctx = this.ctx;
+      ctx.save();
+      if (done < 1) {
+        ctx.beginPath();
+        ctx.rect(mark.x - 12, mark.y - 6, (mark.w + 24) * done, mark.h + 12);
+        ctx.clip();
+      }
+      ctx.fillStyle = roleColor("tint", look.paper, look.pen);
+      trace(ctx, swipeOutline(`${node.seed} ${i}`, mark.x - 5, mark.y, mark.w + 10, mark.h));
+      ctx.fill();
+      ctx.restore();
+    });
   }
 
   /** The highlighter moves left to right, one line after another. */
@@ -108,7 +135,7 @@ export class CanvasRenderer implements Renderer {
       return { stroke, x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
     });
     let left = progress * spans.reduce((sum, s) => sum + s.w, 0);
-    ctx.fillStyle = roleColor("tint", look.paper, node.pen ?? look.pen);
+    ctx.fillStyle = roleColor("tint", look.paper, look.pen);
     for (const { stroke, x, y, w, h } of spans) {
       if (left <= 0) break;
       ctx.save();

@@ -24,15 +24,18 @@ const date = new Proxy(Date, {
   get: (target, key) => (key === "now" ? blocked("Date.now()", "Use s.time for the time in the video.") : Reflect.get(target, key)),
 });
 
-export function execute(module: ScriptModule, locs: Loc[], fonts: FontLibrary): Movie {
+/** `libraries` are further modules a script may import, such as the components. */
+export function execute(module: ScriptModule, locs: Loc[], fonts: FontLibrary, libraries: Record<string, unknown> = {}): Movie {
   const b = new Build(fonts, locs);
   setBuild(b);
   try {
     const exports: Record<string, unknown> = {};
     module(
       (name) => {
-        if (name !== "@notes/studio") throw new Error(`Scripts can only import "@notes/studio", not "${name}"`);
-        return studio;
+        if (name === "@notes/studio") return studio;
+        if (Object.hasOwn(libraries, name)) return libraries[name];
+        const allowed = ["@notes/studio", ...Object.keys(libraries)].map((n) => `"${n}"`).join(" and ");
+        throw new Error(`Scripts can only import ${allowed}, not "${name}"`);
       },
       exports, math, date, at,
     );

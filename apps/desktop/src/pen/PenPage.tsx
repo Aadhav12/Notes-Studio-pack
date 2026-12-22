@@ -8,12 +8,16 @@ import type { Settings } from "../settings.ts";
 import { Builder } from "../worker/builder.ts";
 import { loadFonts } from "../fonts.ts";
 import { demo } from "./demo.ts";
+import { componentDemo } from "./componentDemo.ts";
+
+const scenes = { pen: demo, components: componentDemo };
 
 export function PenPage({ settings }: { settings: Settings }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [fonts, setFonts] = useState<FontLibrary | null>(null);
   const [movie, setMovie] = useState<Movie | null>(null);
   const [error, setError] = useState("");
+  const [scene, setScene] = useState<keyof typeof scenes>("pen");
   const [time, setTime] = useState(0);
   // With reduced motion the player waits to be asked.
   const [playing, setPlaying] = useState(!settings.reduceMotion);
@@ -22,9 +26,12 @@ export function PenPage({ settings }: { settings: Settings }) {
   useEffect(() => {
     void loadFonts().then(setFonts);
     const builder = new Builder((result) => (result.type === "built" ? setMovie(result.movie) : setError(result.message)));
-    builder.build(demo);
+    setMovie(null);
+    setError("");
+    setTime(0);
+    builder.build(scenes[scene]);
     return () => builder.dispose();
-  }, []);
+  }, [scene]);
 
   useEffect(() => {
     if (!playing || !movie) return;
@@ -45,6 +52,7 @@ export function PenPage({ settings }: { settings: Settings }) {
     <div className="pen-page">
       <Panel>
         <div className="pen-player">
+          <Tabs label="Scene" tabs={[{ value: "pen", label: "Pen" }, { value: "components", label: "Components" }]} value={scene} onChange={setScene} />
           <canvas ref={canvas} width={1920} height={1080} role="img" aria-label="The pen test scene playing on a loop" />
           <div className="pen-controls">
             <Button onClick={() => setPlaying(!playing)}>{playing ? "Pause" : "Play"}</Button>
