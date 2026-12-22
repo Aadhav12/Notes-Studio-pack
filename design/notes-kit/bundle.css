@@ -1,0 +1,46 @@
+/* One pen: every stroke is .078em, the same as the body letters. Larger lettering uses a lighter cut and smaller lettering a heavier one, so its stroke stays the same. */
+/* Notes Kit. Sizes are in em, so one font-size scales a whole component: 20px on screen, 36px on a 1920px slide. */
+.nk{font-family:var(--font-hand);font-weight:400;font-synthesis:none;font-size:20px;line-height:1.25;color:var(--text);text-align:left}
+.nk *{box-sizing:border-box}
+.nk p,.nk ol,.nk ul,.nk dl,.nk dd,.nk h2{margin:0;padding:0;font-weight:400;list-style:none}
+.nk p+p{margin-top:.35em}
+.nk small{display:block;font-size:.85em;font-weight:600}
+.nk sub,.nk sup{font-size:.67em;font-weight:700;line-height:0}
+.nk-k{color:var(--ink)}.nk-quiet,.nk-note{color:var(--quiet)}.nk-sm,.nk-note{font-size:.85em;font-weight:600}
+.nk-c{text-align:center}
+.nk-svg{display:inline-block;height:auto;max-width:100%;vertical-align:middle;overflow:visible}
+.nk-wide{display:block;width:0;min-width:100%;overflow:visible}
+.nk-ink{stroke:var(--ink)}.nk-text{stroke:var(--text)}.nk-rule{stroke:var(--rule)}.nk-tint{stroke:var(--tint)}
+.nk-inkf{fill:var(--ink);stroke:none}.nk-tintf{fill:var(--tint);stroke:none}.nk-textf{fill:var(--text);stroke:none}.nk-paperf{fill:var(--paper);stroke:none}
+.nk-t{fill:var(--text);stroke:none;font-family:var(--font-hand)}.nk-fill-ink{fill:var(--ink)}
+.nk-hl{background:var(--tint);color:inherit;padding:.04em .32em .02em;border-radius:.5em .9em .6em .8em/.9em .5em .8em .6em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.nk-pen{stroke-width:.078em}
+.nk-draw{stroke-dasharray:1;animation:nk-draw .7s ease-out both}
+@keyframes nk-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.nk-still .nk-draw{animation:none;stroke-dasharray:none}
+@media (prefers-reduced-motion:reduce){.nk-draw{animation:none;stroke-dasharray:none}}
+.nk-row{display:flex;align-items:center;gap:.6em}.nk-top{align-items:flex-start}
+.nk-between{display:flex;justify-content:space-between;gap:1em;width:21em;max-width:100%}
+.nk .nk-caps{font-family:var(--font-caps);text-transform:uppercase;font-size:2.9em;font-weight:100;line-height:1;color:var(--ink)}.nk-title{width:max-content;max-width:100%}.nk-tcaps{font-family:var(--font-caps);font-weight:300}
+.nk-SectionTitle>.nk-svg{display:block}
+.nk-num{font-family:var(--font-caps);text-transform:uppercase;font-size:2.9em;font-weight:100;line-height:1.1}.nk-calltitle{font-family:var(--font-caps);text-transform:uppercase;font-size:1.35em;font-weight:400;line-height:1.1;margin-bottom:.25em}
+.nk-divl{display:flex;align-items:center;gap:.8em}.nk-divl .nk-wide{flex:1 1 0;min-width:0}.nk{min-width:0}.nk-TetraCentre,.nk-SkeletalFormula{width:max-content;max-width:100%}
+.nk-steps{display:grid;gap:.75em}.nk-steps li{display:grid;grid-template-columns:1.9em 1fr}.nk-n{font-family:var(--font-caps);text-transform:uppercase;font-size:1.35em;font-weight:400;line-height:.95}.nk .nk-steps p+p{margin-top:.1em}
+.nk-dl{display:grid;gap:.7em}.nk-dl dt{font-family:var(--font-caps);text-transform:uppercase;font-size:1.35em;font-weight:400;line-height:1.1;margin-bottom:.1em}
+.nk-ul{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:.45em 1.5em}.nk-ul li{display:flex;gap:.55em;align-items:flex-start}.nk-ul .nk-svg{flex:none;margin-top:.08em}
+.nk-done span{color:var(--quiet)}
+.nk-cmp{display:grid;grid-template-columns:1fr .5em 1fr;gap:1.4em}.nk-vr .nk-svg{height:100%}.nk-verdict{font-family:var(--font-caps);text-transform:uppercase;font-size:1.7em;font-weight:300;line-height:1;margin-top:.4em}
+.nk-table{border-collapse:collapse;width:calc(100% - 8px);margin:4px;position:relative}.nk-table th,.nk-table td{font-weight:400;text-align:center;vertical-align:top;padding:.5em .9em;border:0}.nk-table th{color:var(--ink)}.nk-table tr>:first-child{text-align:left}.nk-cell{display:inline-block}.nk-tl,.nk-tv{position:absolute;display:block;pointer-events:none}.nk-tl{height:.6em;margin-top:-.8em}.nk-tv{width:.6em}.nk-tvh{display:block;height:0;text-align:left}.nk-tvh>.nk-tv{margin-left:-1.2em}.nk-tl>svg,.nk-tv>svg{display:block;width:100%;height:100%;overflow:visible}.nk-hlrow>*{background:var(--tint)}.nk-tcap{margin-top:.5em}
+.nk-ProgressRing{width:max-content;max-width:100%;text-align:center}
+.nk-track{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}.nk-track li{position:relative;text-align:center}.nk-track li>.nk-svg{position:relative}.nk-track li>.nk-wide{position:absolute;left:calc(-50% + 1.05em);width:calc(100% - 2.1em);min-width:0;top:0}.nk-track span{display:block;margin-top:.25em}.nk-track small{color:var(--quiet)}
+.nk-tag{display:inline-flex;align-items:center;gap:.4em;padding:.12em .7em .12em .4em;border-radius:.9em 1.2em .8em 1.1em/1.1em .9em 1.2em .8em}.nk-tag-done{background:var(--tint)}
+.nk-time{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.4em}.nk-time>.nk-wide{position:absolute;left:0;top:0}.nk-time li{position:relative}.nk-time li>.nk-svg{display:block}.nk-when{font-family:var(--font-caps);text-transform:uppercase;font-size:1.7em;font-weight:300;line-height:1;margin:.2em 0}
+.nk-flow{display:flex;align-items:center;flex-wrap:wrap;gap:.7em}.nk-node{background:var(--tint);padding:.5em .9em;border-radius:.8em 1.1em .7em 1em/1em .7em 1.1em .8em;max-width:14em;text-align:center}
+.nk-cyc{position:relative;max-width:100%}.nk-cyc>.nk-svg{width:100%!important}.nk-cyc>span{position:absolute;transform:translate(-50%,-50%);text-align:center;width:6.6em}.nk-eq{white-space:nowrap}
+.nk-eq{display:flex;align-items:center;gap:.6em}.nk-frac{display:inline-block;text-align:center}.nk-frac>span{display:block;padding:0 .4em}.nk-res{font-family:var(--font-caps);text-transform:uppercase;font-size:1.7em;font-weight:300;margin-top:.5em}
+.nk-rx{display:flex;align-items:center;flex-wrap:wrap;gap:.6em}.nk-cond{display:inline-grid;justify-items:center;min-width:6em}.nk-cond small{min-height:1.25em}
+.nk button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}.nk button:focus-visible{outline:2.5px solid var(--ink);outline-offset:3px}
+.nk button.nk-card{display:block;width:17em;max-width:100%;min-height:9.5em;padding:1em 1.2em;border:0;box-shadow:inset 0 0 0 .078em var(--text);border-radius:.7em 1.1em .6em 1em/1em .6em 1.1em .7em}.nk-face{display:grid;gap:.7em}.nk-face[hidden]{display:none}.nk-card:has(.nk-back:not([hidden])){background:var(--tint)}
+.nk-opts{display:grid;gap:.4em;margin-top:.6em}.nk-opts button{display:flex;gap:.7em;align-items:baseline;padding:.4em .8em;border:0;box-shadow:inset 0 0 0 .078em var(--rule);border-radius:.6em 1em .7em .9em/.9em .6em 1em .7em}.nk-opts button:hover{box-shadow:inset 0 0 0 .078em var(--ink)}.nk-let{font-family:var(--font-caps);text-transform:uppercase;font-size:1.35em;font-weight:400;line-height:1}.nk-mark{margin-left:auto;font-size:.85em;font-weight:600}.nk-opts .nk-right{background:var(--tint);box-shadow:inset 0 0 0 .078em var(--ink)}.nk-opts .nk-wrong{box-shadow:inset 0 0 0 .078em var(--text);color:var(--quiet)}.nk .nk-why{margin-top:.7em}
+
+.nk .nk-caps :is(sub,sup),.nk .nk-num :is(sub,sup){font-weight:200}.nk :is(.nk-verdict,.nk-when,.nk-res) :is(sub,sup){font-weight:500}.nk :is(.nk-calltitle,dt) :is(sub,sup){font-weight:600}
