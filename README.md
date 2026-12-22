@@ -1,7 +1,7 @@
 # Notes Studio
 
 Explainer videos written in code, in a hand-drawn study-notes style. `SPEC.md` is the brief.
-Phases 0 to 6 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
+Phases 0 to 7 are built. The **Pen test** tab plays a demo of the pen and shows every letter with its stroke order.
 
 ## Run it
 
@@ -65,6 +65,12 @@ diagonal reveal (`packages/engine/src/reveal.ts`).
 Differences from the spec: pictures are processed in the app with our own code, not in Rust with OpenCV;
 there is no segmentation model, so a `region` is a rectangle you give; sounds are stored and played but
 scripts cannot use them yet (narration is Phase 8).
+
+## Chemistry
+
+`molecule(smiles)` draws a skeletal formula, `lewis(smiles)` every atom, bond and lone pair, and
+`curly(from, to)` a mechanism arrow between them. RDKit (WebAssembly) reads the SMILES and lays the
+atoms out (`packages/builders/src/chem.ts`). `lewis` takes SMILES, not a molecular formula.
 
 ## Guide
 

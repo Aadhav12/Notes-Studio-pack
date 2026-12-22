@@ -27,6 +27,36 @@ export const builderItems: BuilderItem[] = [
       "yield* {c}supply.to((q) => 3 + 0.8 * q, 1.5);",
     ],
   },
+  {
+    name: "molecule", title: "Skeletal formula builder", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "A structure from SMILES, with wedge and hashed bonds. Atoms, bonds and lone pairs can be highlighted or pointed at.",
+    lines: [
+      "const {c} = {s}.add(molecule(\"CC[C@H](C)O\", { at: {at}, size: 110, label: \"butan-2-ol\" }));",
+      "yield* {c}.enter();",
+    ],
+  },
+  {
+    name: "lewis", title: "Lewis structure builder", category: "Builders", from: "@notes/studio", example: "{}",
+    about: "Every atom, bond and lone pair, worked out from SMILES. Ions are bracketed with their charge.",
+    lines: [
+      "const {c} = {s}.add(lewis(\"O=C=O\", { at: {at}, size: 130 }));",
+      "yield* {c}.enter();",
+    ],
+  },
+  {
+    name: "curly", title: "Mechanism arrows", category: "Builders", from: "@notes/studio", example: "{}", also: ["molecule"],
+    about: "Curly and fish-hook arrows between lone pairs, bonds and atoms, routed round the structure.",
+    lines: [
+      "const {c}oh = {s}.add(molecule(\"[OH-]\", { at: {at}, size: 130, lonePairs: true }));",
+      "const {c}br = {s}.add(molecule(\"CBr\", { at: [560, 160], size: 160, carbons: true }));",
+      "yield* {c}oh.enter();",
+      "yield* {c}br.enter();",
+      "const {c} = {s}.add(curly({c}oh.lonePair(\"O\"), {c}br.atom(\"C\")));",
+      "const {c}out = {s}.add(curly({c}br.bond(\"C\", \"Br\"), {c}br.atom(\"Br\")));",
+      "yield* {c}.write();",
+      "yield* {c}out.write();",
+    ],
+  },
 ];
 
 export const fill = (lines: string[], name: string, stage: string, at: [number, number]) =>

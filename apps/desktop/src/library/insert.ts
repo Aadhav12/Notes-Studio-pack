@@ -6,6 +6,8 @@ export interface Insertion {
   from: string;
   example: string;
   then?: string;
+  /** Other names the lines use from the same module. */
+  also?: string[];
   /** The statements to add, for things that are not a component with settings. */
   lines?: string[];
   /** How much room it takes, when known. */
@@ -76,15 +78,17 @@ export function insertComponent(source: string, line: number, item: Insertion): 
   lines.splice(at, 0, ...added);
   let cursor = at + added.length;
 
+  const needed = [item.name, ...(item.also ?? [])];
   const names = new RegExp(`^(import\\s*\\{)([^}]*)(\\}\\s*from\\s*["']${item.from.replace(/[./]/g, "\\$&")}["'].*)$`);
   const existing = lines.findIndex((l) => names.test(l));
   if (existing >= 0) {
     const [, open, list, close] = names.exec(lines[existing]!)!;
     const imported = list!.split(",").map((s) => s.trim()).filter(Boolean);
-    if (!imported.includes(item.name)) lines[existing] = `${open} ${[...imported, item.name].join(", ")} ${close}`;
+    const missing = needed.filter((n) => !imported.includes(n));
+    if (missing.length) lines[existing] = `${open} ${[...imported, ...missing].join(", ")} ${close}`;
   } else {
     const last = lines.reduce((found, l, i) => (/^import\b/.test(l) ? i : found), -1);
-    lines.splice(last + 1, 0, `import { ${item.name} } from "${item.from}";`);
+    lines.splice(last + 1, 0, `import { ${needed.join(", ")} } from "${item.from}";`);
     cursor++;
   }
   return { source: lines.join("\n"), line: cursor };

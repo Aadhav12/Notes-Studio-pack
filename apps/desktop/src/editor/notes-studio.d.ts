@@ -151,6 +151,33 @@ declare module "@notes/studio" {
   };
   /** A picture from the Assets tab, by its id. */
   export function asset(id: string, options?: AssetOptions): Asset;
+  export interface MoleculeOptions extends NodeOptions {
+    /** The length of a bond on the page. */
+    size?: number;
+    /** A name written underneath. */
+    label?: string;
+    /** Write every carbon and its hydrogens. */
+    carbons?: boolean;
+    /** Show lone pairs as dots. */
+    lonePairs?: boolean;
+  }
+  export type LewisOptions = Omit<MoleculeOptions, "carbons" | "lonePairs">;
+  /** An atom by number (SMILES order), by element ("O"), or the nth of an element ("C:2"). */
+  export type AtomRef = number | string;
+  export type Molecule = NodeHandle & {
+    readonly parts: { atoms: NodeHandle[]; bonds: NodeHandle[] };
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+    atom(ref: AtomRef): NodeHandle;
+    bond(a: AtomRef, b: AtomRef): NodeHandle;
+    lonePair(atom: AtomRef, which?: number): NodeHandle;
+  };
+  /** A skeletal formula from SMILES. @ and @@ give wedge and hashed bonds. */
+  export function molecule(smiles: string, options?: MoleculeOptions): Molecule;
+  /** Every atom, bond and lone pair, from SMILES. */
+  export function lewis(smiles: string, options?: LewisOptions): Molecule;
+  /** A mechanism arrow between atoms, bonds or lone pairs. */
+  export function curly(from: NodeHandle, to: NodeHandle, options?: { half?: boolean; side?: "left" | "right"; color?: ColorRole }): NodeHandle;
   export function all(...children: Playable[]): Animation;
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;

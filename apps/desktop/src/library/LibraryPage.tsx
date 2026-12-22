@@ -25,7 +25,7 @@ function itemsFor(saved: string[]): Item[] {
 
 /** A script that shows one component by itself. */
 const scriptFor = (item: Item) => `import { scene } from "@notes/studio";
-import { ${item.name} } from "${item.from}";
+import { ${[item.name, ...(item.also ?? [])].join(", ")} } from "${item.from}";
 export default scene("preview", function* (s) {
 ${item.lines ? fill(item.lines, "c", "s", [160, 160]).join("\n") : `  const c = s.add(${item.name}(${item.example}));
   yield* c.enter();
@@ -34,7 +34,7 @@ ${item.lines ? fill(item.lines, "c", "s", [160, 160]).join("\n") : `  const c = 
 
 /** The same lines a reader would write. */
 const usage = (item: Item) => [
-  `import { ${item.name} } from "${item.from}";`,
+  `import { ${[item.name, ...(item.also ?? [])].join(", ")} } from "${item.from}";`,
   "",
   ...(item.lines ? fill(item.lines, "c", "s", [160, 160]) : [
     `const c = s.add(${item.name}(${item.example === "{}" ? "{ at: [160, 160] }" : item.example.replace(/\s*\}$/, ", at: [160, 160] }")}));`,

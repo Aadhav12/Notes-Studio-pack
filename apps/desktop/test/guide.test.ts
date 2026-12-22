@@ -18,7 +18,7 @@ describe("the guide", () => {
   });
 
   it("explains the builders", () => {
-    for (const name of ["eq", "graph"]) expect(JSON.stringify(guide)).toContain(name);
+    for (const name of ["eq", "graph", "molecule", "lewis", "curly"]) expect(JSON.stringify(guide)).toContain(name);
   });
 });
 

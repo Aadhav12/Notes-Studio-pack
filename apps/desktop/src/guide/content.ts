@@ -115,6 +115,36 @@ export default scene("Supply shift", function* (s) {
 });`,
   },
   {
+    title: "Chemistry",
+    text: [
+      "molecule draws a skeletal formula from SMILES. Write @ or @@ on a stereocentre to get a wedge or a hashed bond. carbons writes the carbons too, and lonePairs shows the dots. size is the length of a bond.",
+      "lewis draws every atom, bond and lone pair, with brackets round an ion. It takes SMILES as well: O=C=O, not CO2.",
+      "Point at parts with atom, bond and lonePair: by number in SMILES order, by element such as \"O\", or \"C:2\" for the second carbon. curly draws an arrow between two of them, and half: true makes it a fish-hook. Highlight works on them too.",
+    ],
+    code: `import { scene, molecule, curly, highlight, wait } from "@notes/studio";
+
+export default scene("SN2", function* (s) {
+  const hydroxide = s.add(molecule("[OH-]", { at: [150, 300], size: 130, lonePairs: true }));
+  const bromide = s.add(molecule("CBr", { at: [600, 300], size: 170, carbons: true }));
+  yield* hydroxide.enter();
+  yield* bromide.enter();
+  yield* wait(0.5);
+
+  // The hydroxide attacks from the side opposite the bromine.
+  const attack = s.add(curly(hydroxide.lonePair("O"), bromide.atom("C")));
+  const leave = s.add(curly(bromide.bond("C", "Br"), bromide.atom("Br")));
+  yield* attack.write();
+  yield* leave.write();
+  yield* wait(1);
+
+  // A stereocentre: the SMILES @ gives the wedge.
+  const butanol = s.add(molecule("CC[C@H](C)O", { at: [1200, 500], size: 140, label: "butan-2-ol" }));
+  yield* butanol.enter();
+  yield* s.add(highlight(butanol.atom("C:3"))).write(0.4);
+  yield* wait(2);
+});`,
+  },
+  {
     title: "Pictures and other assets",
     text: [
       "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. In the desktop app, save your script first: assets live in an assets folder beside it.",
