@@ -83,6 +83,16 @@ describe("maps", () => {
         expect(along && Math.hypot(b[0] - a[0], b[1] - a[1]) > 40).toBe(false);
       }
   });
+  it("thins its lines, and backs its labels with paper on request", () => {
+    const plain = run(`s.add(map({ markers: [{ at: [0, 0], text: "Here" }] }));`);
+    expect(named(plain, "land")[0]!.lineWidth).toBe(0.5);
+    expect(named(plain, "label background").length).toBe(0);
+    const m = run(`s.add(map({ lineWidth: 0.3, highlight: ["India"], names: true, labelBackground: true, markers: [{ at: [0, 0], text: "Here" }] }));`);
+    expect(named(m, "land")[0]!.lineWidth).toBe(0.3);
+    const patches = named(m, "label background");
+    expect(patches.length).toBe(2);
+    expect(patches[0]!.fill).toBe("paper");
+  });
   it("says which country it does not know", () => {
     expect(() => run(`s.add(map({ highlight: ["Atlantis"] }));`)).toThrow(/no country or state "Atlantis"/);
   });

@@ -55,6 +55,8 @@ export function setBuild(next: Build | null): void {
 }
 
 export interface NodeOptions {
+  /** How thick its lines are: 1 is the pen, 0.5 half as thick. */
+  lineWidth?: number;
   /** Position of the node's top left, in scene units. */
   at?: Point;
   color?: ColorRole;
@@ -85,7 +87,7 @@ export class NodeHandle {
       x: options.at?.[0] ?? 0, y: options.at?.[1] ?? 0,
       rotation: options.rotation ?? 0, scale: options.scale ?? 1,
       anchor: [bounds.x + bounds.w / 2, bounds.y + bounds.h / 2],
-      opacity: options.opacity ?? 1, color: options.color ?? init.color ?? "text",
+      opacity: options.opacity ?? 1, color: options.color ?? init.color ?? "text", lineWidth: options.lineWidth,
       seed: id, bounds, strokes: init.strokes, fill: init.fill, text: init.text,
       born: 0, locs: this.locs, swipe: init.swipe, pen: options.pen,
     };

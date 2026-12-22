@@ -104,7 +104,7 @@ export class CanvasRenderer implements Renderer {
     this.textMarks(node, timedPath, progress, look);
     const color = roleColor(node.color, look.paper, look.pen);
     // One pen: scaling an object must not thicken its lines.
-    ctx.lineWidth = penWidth(BODY_SIZE) / Math.abs(scale);
+    ctx.lineWidth = (penWidth(BODY_SIZE) * (node.lineWidth ?? 1)) / Math.abs(scale);
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     written(timedPath, progress).forEach((stroke, i) => {

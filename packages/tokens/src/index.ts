@@ -4,7 +4,7 @@ import { colors, paperIds, penIds } from "./generated.ts";
 export type PaperId = (typeof paperIds)[number];
 export type PenId = (typeof penIds)[number];
 /** Colour roles a scene node can take. */
-export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule";
+export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule" | "paper";
 
 export function roleColor(role: ColorRole, paper: PaperId, pen: PenId): string {
   const theme = colors[paper];

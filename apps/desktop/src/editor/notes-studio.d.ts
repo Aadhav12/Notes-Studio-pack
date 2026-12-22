@@ -1,7 +1,7 @@
 // The types a script sees. Keep in step with packages/engine/src/studio.ts.
 declare module "@notes/studio" {
   export type Point = [number, number];
-  export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule";
+  export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule" | "paper";
   export type Easing = "linear" | "smooth" | "out";
   export type Pen = "cyan" | "magenta" | "yellow" | "green" | "red" | "blue" | "purple" | "orange" | "graphite";
 
@@ -27,6 +27,8 @@ declare module "@notes/studio" {
   }
 
   export interface NodeOptions {
+    /** How thick its lines are: 1 is the pen, 0.5 half as thick. */
+    lineWidth?: number;
     /** Position of the top left, in scene units on the 1920 x 1080 canvas. */
     at?: Point;
     color?: ColorRole;
@@ -207,6 +209,10 @@ declare module "@notes/studio" {
     /** Write the names of what is shaded, or of every state drawn. */
     names?: boolean | "all";
     graticule?: boolean;
+    /** How thick the map's lines are: 1 is the pen's width. 0.5 unless set. */
+    lineWidth?: number;
+    /** A patch of the paper's colour behind each name and marker label. */
+    labelBackground?: boolean;
     markers?: { at: [number, number]; text?: string }[];
     routes?: { from: [number, number]; to: [number, number] }[];
     projection?: "equal" | "mercator" | "globe";

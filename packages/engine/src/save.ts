@@ -68,7 +68,7 @@ export function componentSource(name: string, movie: Movie, frame: Frame, ids: s
     }
     used.add("strokes");
     const lines = node.strokes!.map((stroke) => `[${stroke.map(([x, y]) => `[${round(x)},${round(y)}]`).join(",")}]`);
-    return `strokes([${lines.join(",")}]${options([...where, ...(node.fill ? [`fill: ${quote(node.fill)}`] : []), `color: ${quote(node.color)}`])})`;
+    return `strokes([${lines.join(",")}]${options([...where, ...(node.fill ? [`fill: ${quote(node.fill)}`] : []), ...(node.lineWidth ? [`lineWidth: ${node.lineWidth}`] : []), `color: ${quote(node.color)}`])})`;
   };
 
   const parts = picked.map((id) => emit(movie.nodes[id]!, left, top)).filter((p) => p !== null);

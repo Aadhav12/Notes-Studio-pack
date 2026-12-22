@@ -1,7 +1,7 @@
 // map(): countries from Natural Earth, projected with d3-geo and drawn with the pen (SPEC 3).
 import { geoArea, geoCentroid, geoDistance, geoEqualEarth, geoGraticule10, geoInterpolate, geoMercator, geoOrthographic, geoPath, type GeoProjection } from "d3-geo";
 import type { NodeHandle, NodeOptions } from "@notes/engine/build.ts";
-import { arrow, circle, strokes } from "@notes/engine/studio.ts";
+import { arrow, circle, rect, strokes } from "@notes/engine/studio.ts";
 import { BODY_SIZE } from "@notes/engine/model.ts";
 import type { Point, Stroke } from "@notes/engine/pen.ts";
 import { assemble, label, type Assembled } from "./assemble.ts";
@@ -55,6 +55,10 @@ export interface MapOptions extends NodeOptions {
   names?: boolean | "all";
   /** Lines of longitude and latitude. */
   graticule?: boolean;
+  /** How thick the map's lines are: 1 is the pen's width. */
+  lineWidth?: number;
+  /** A patch of the paper's colour behind each name and marker label, so that lines do not cross it. */
+  labelBackground?: boolean;
   markers?: { at: Place; text?: string }[];
   /** Arrows along the shortest way between places. */
   routes?: { from: Place; to: Place }[];
@@ -120,7 +124,15 @@ function uncut(line: Stroke, [width, height]: [number, number]): Stroke[] {
 }
 
 export function map(options: MapOptions = {}): WorldMap {
-  const { width = 1200, height = width * 0.52, focus = [], highlight = [], projection: kind = "equal", names = false } = options;
+  const { width = 1200, height = width * 0.52, focus = [], highlight = [], projection: kind = "equal", names = false, lineWidth = 0.5 } = options;
+  if (!(lineWidth > 0 && lineWidth <= 3)) throw new Error("A map's lineWidth is above 0 and at most 3");
+  /** A label, with its patch of paper in front of the lines and behind the letters. */
+  const backed = (node: NodeHandle): NodeHandle[] => {
+    if (!options.labelBackground) return [node];
+    const { x, y } = node.data, pad = 5;
+    const patch = rect(x - pad, y, node.width + pad * 2, node.height, { fill: "paper", color: "paper", name: "label background" });
+    return [patch, node];
+  };
   const all = read();
   const same = (a: string, b: string | undefined) => a.toLowerCase() === b?.toLowerCase();
   const country = (name: string) => all.find((c) => same(name, c.name));
@@ -185,7 +197,7 @@ export function map(options: MapOptions = {}): WorldMap {
     const node = label(c.name, p, 0.5, 0.5, { size: BODY_SIZE * 0.55, color: "ink" });
     const [[x0, y0], [x1, y1]] = measure.bounds(largest);
     const fits = node.width < (x1 - x0) * 0.9 && node.height < (y1 - y0) * 0.9;
-    return names === "all" && !fits && !highlight.some((h) => same(h, c.name)) ? [] : [node];
+    return names === "all" && !fits && !highlight.some((h) => same(h, c.name)) ? [] : backed(node);
   });
 
   const routes = (options.routes ?? []).map(({ from, to }) => {
@@ -195,13 +207,16 @@ export function map(options: MapOptions = {}): WorldMap {
   const markers = (options.markers ?? []).map((m) => {
     const p = at(m.at);
     const dot = circle(p, 7, { fill: "text", name: m.text ?? "marker" });
-    return m.text ? [dot, label(m.text, [p[0] + 14, p[1]], 0, 0.5, { size: BODY_SIZE * 0.8, color: "ink" })] : [dot];
+    return m.text ? [dot, ...backed(label(m.text, [p[0] + 14, p[1]], 0, 0.5, { size: BODY_SIZE * 0.8, color: "ink" }))] : [dot];
   });
 
-  const parts = [...fills, ...grid, ...sea, ...(borders ? [borders] : []), land, ...captions, ...routes, ...markers.flat()];
+  for (const line of [...fills, ...grid, ...sea, ...(borders ? [borders] : []), land, ...routes]) line.data.lineWidth = lineWidth;
+  // Every label goes on top, so that no dot or route crosses its patch.
+  const dots = markers.map((m) => m[0]!), words = markers.flatMap((m) => m.slice(1));
+  const parts = [...fills, ...grid, ...sea, ...(borders ? [borders] : []), land, ...routes, ...dots, ...captions, ...words];
   const { node, dx, dy } = assemble(parts, options, "map", 3);
   return Object.assign(node, {
-    parts: { land, states: borders, shaded: fills, markers: markers.map((m) => m[0]!), routes },
+    parts: { land, states: borders, shaded: fills, markers: dots, routes },
     place: (place: Place): Point => {
       const p = at(place);
       return [p[0] + dx, p[1] + dy];

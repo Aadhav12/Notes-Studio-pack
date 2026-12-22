@@ -80,7 +80,7 @@ export const builderItems: BuilderItem[] = [
     name: "map", title: "Map", category: "Builders", from: "@notes/studio", example: "{}",
     about: "The world, a country or its states, with places shaded and named, markers and routes.",
     lines: [
-      "const {c} = {s}.add(map({ at: {at}, width: 900, height: 800, states: \"India\", highlight: [\"Kerala\", \"Gujarat\"], names: true }));",
+      "const {c} = {s}.add(map({ at: {at}, width: 900, height: 800, states: \"India\", highlight: [\"Kerala\", \"Gujarat\"], names: true, labelBackground: true }));",
       "yield* {c}.enter();",
     ],
   },

@@ -186,7 +186,7 @@ export default scene("Timelines", function* (s) {
     title: "Maps",
     text: [
       "map draws the countries of the world. highlight shades them by their English names, focus zooms to them, markers labels places and routes draws arrows the short way round. Places are [longitude, latitude]. projection is \"equal\", \"mercator\" or \"globe\".",
-      "states draws the borders inside a country: Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa and the United States of America. highlight and focus take state names too. names writes the names of what is shaded, or of every state with \"all\", leaving out those too small. graticule adds lines of longitude and latitude.",
+      "states draws the borders inside a country: Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa and the United States of America. highlight and focus take state names too. names writes the names of what is shaded, or of every state with \"all\", leaving out those too small. graticule adds lines of longitude and latitude. lineWidth sets how thick the lines are, 0.5 of the pen unless set. labelBackground puts a patch of the paper colour behind names and marker labels so they stay readable.",
     ],
     code: `import { scene, map } from "@notes/studio";
 
@@ -199,7 +199,7 @@ export default scene("Route", function* (s) {
   yield* world.enter(4);
   yield* world.fadeOut();
 
-  const india = s.add(map({ at: [510, 90], width: 900, height: 900, states: "India", highlight: ["Kerala", "Gujarat"], names: true }));
+  const india = s.add(map({ at: [510, 90], width: 900, height: 900, states: "India", highlight: ["Kerala", "Gujarat"], names: true, labelBackground: true }));
   yield* india.enter(4);
 });`,
   },

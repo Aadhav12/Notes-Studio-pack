@@ -80,6 +80,8 @@ export interface NodeData {
   anchor: Point;
   opacity: number;
   color: ColorRole;
+  /** How thick its lines are, as a share of the pen's width. */
+  lineWidth?: number;
   seed: string;
   /** Extent of the node's own content, in its own coordinates. */
   bounds: Bounds;
