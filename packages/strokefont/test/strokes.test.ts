@@ -33,3 +33,33 @@ describe.each(all)("$family $weight strokes", ({ family, weight, ratio }) => {
     expect(poor).toEqual([]);
   });
 });
+
+describe("how particular letters are written", () => {
+  const load = (family: FontFamily, weight: number) => {
+    const file = `${familyNames[family].replace(" ", "")}-${weight}`;
+    const data = parseStrokeFont(JSON.parse(readFileSync(new URL(`../../../assets/strokes/${file}.json`, import.meta.url), "utf8")));
+    const font = createFont(readFileSync(new URL(`../../../assets/fonts/${file}.ttf`, import.meta.url)), familyNames[family], weight, data);
+    return (ch: string) => font.strokes(font.shape(ch).glyphs[0]!.id)!.map((s) => s.points);
+  };
+
+  it.each(all)("$family $weight writes P, D and B as a stem and then the bowls", ({ family, weight }) => {
+    const strokes = load(family, weight);
+    for (const ch of "PDB") {
+      const [stem, bowl, ...rest] = strokes(ch);
+      expect(rest, ch).toEqual([]);
+      expect(stem![0]![1], `${ch} stem goes down`).toBeGreaterThan(stem![stem!.length - 1]![1]);
+      expect(bowl![1]![0], `${ch} bowl goes right`).toBeGreaterThan(bowl![0]![0]);
+    }
+  });
+
+  it.each(cuts.hand)("hand $weight starts g, q, a and ä at the top right, going left", ({ weight }) => {
+    const strokes = load("hand", weight);
+    for (const ch of "gqaä") {
+      const body = strokes(ch)[0]!;
+      const [x, y] = body[0]!;
+      expect(body[1]![0], ch).toBeLessThan(x);
+      expect(x, ch).toBeGreaterThan(Math.min(...body.map((p) => p[0])) + (Math.max(...body.map((p) => p[0])) - Math.min(...body.map((p) => p[0]))) * 0.5);
+      expect(y, ch).toBeGreaterThan(Math.min(...body.map((p) => p[1])) + (Math.max(...body.map((p) => p[1])) - Math.min(...body.map((p) => p[1]))) * 0.5);
+    }
+  });
+});
