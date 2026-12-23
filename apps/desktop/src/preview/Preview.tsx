@@ -82,6 +82,12 @@ export function Preview({ movie, fonts, time, look, aids, selected, onPick, onDr
           }}
         >
           <g className="aid-lines">
+            {movie?.drawing?.size && (
+              <>
+                <rect x={0} y={0} width={movie.drawing.size[0]} height={movie.drawing.size[1]} strokeDasharray="12 8" />
+                <text x={movie.drawing.size[0]} y={movie.drawing.size[1] + 16 * unit} textAnchor="end" fill="currentColor" stroke="none">{movie.drawing.size[0]} × {movie.drawing.size[1]}</text>
+              </>
+            )}
             {aids.grid && (
               <>
                 {Array.from({ length: SCENE_WIDTH / GRID - 1 }, (_, i) => <path key={`x${i}`} d={`M${(i + 1) * GRID} 0V${SCENE_HEIGHT}`} opacity={0.3} />)}

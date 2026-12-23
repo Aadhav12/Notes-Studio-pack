@@ -36,7 +36,7 @@ export function curly(from: NodeHandle, to: NodeHandle, options: CurlyOptions = 
   const n: Point = [u[1], -u[0]]; // To the left of the way the arrow goes.
 
   const lines: Stroke[] = [], boxes: Box[] = [];
-  for (const m of drawn.get(build()) ?? []) {
+  for (const m of drawn.get(build().scene) ?? []) {
     const site = { owner: m.owner } as Site;
     lines.push(...m.lines.map((l) => l.map((p) => onPage(site, p))));
     for (const b of m.boxes) {

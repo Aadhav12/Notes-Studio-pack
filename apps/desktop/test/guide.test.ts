@@ -18,6 +18,13 @@ describe("the guide", () => {
     for (const section of guide) if (section.code) expect(video(section.code, { heart: sample("heart", "line"), pasteur: sample("pasteur", "photo") }, section.code.includes("beat(") ? narration : null).warnings, section.title).toEqual([]);
   });
 
+  it("has an example of several files that works", () => {
+    const [main, ...others] = guide.find((s) => s.files)!.files!;
+    const movie = video(main![1], {}, null, Object.fromEntries(others.map(([name, code]) => [name.replace(/\.ts$/, ""), code])));
+    expect(movie.warnings).toEqual([]);
+    expect(movie.roots).toHaveLength(1);
+  });
+
   it("explains the builders", () => {
     for (const name of ["eq", "graph", "molecule", "lewis", "curly", "lanes", "diagram", "map", "circuit"]) expect(JSON.stringify(guide)).toContain(name);
   });

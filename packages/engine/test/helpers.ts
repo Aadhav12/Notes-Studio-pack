@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createFont, cuts, familyNames, FontLibrary, parseStrokeFont, type FontFamily } from "../../strokefont/src/index.ts";
 import type { AssetData } from "../src/model.ts";
-import { compile } from "../src/compile.ts";
+import { compile, compilePlain } from "../src/compile.ts";
 import { execute, type ScriptModule } from "../src/execute.ts";
 import { addMathFont, circuit, curly, diagram, eq, graph, lanes, lewis, map, mathFontNames, molecule, setChemistry, setMapData, setStateData, type Atlas, type RdKit } from "../../builders/src/index.ts";
 import * as components from "../../components/src/index.ts";
@@ -26,8 +26,13 @@ setChemistry(await initRDKit());
 setMapData(JSON.parse(readFileSync(createRequire(import.meta.url).resolve("world-atlas/countries-50m.json"), "utf8")) as Atlas);
 setStateData(JSON.parse(readFileSync(new URL("../../builders/data/states.json", import.meta.url), "utf8")));
 
-export function video(source: string, assets: Record<string, AssetData> = {}, narration: Narration | null = null) {
+const load = (code: string) => new Function("require", "exports", "Math", "Date", "__at", code) as ScriptModule;
+
+export function video(source: string, assets: Record<string, AssetData> = {}, narration: Narration | null = null, files: Record<string, string> = {}) {
+  const saved = Object.fromEntries(Object.entries(files).map(([name, text]) => [name, load(compilePlain(text).code)]));
+  for (const asset of Object.values(assets))
+    if (asset.kind === "drawing") saved[`assets/${asset.id}`] = load(compilePlain(asset.source!).code);
   const compiled = compile(source);
-  const module = new Function("require", "exports", "Math", "Date", "__at", compiled.code) as ScriptModule;
-  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph, molecule, lewis, curly, lanes, diagram, map, circuit }, "@notes/components": components }, {}, assets, narration);
+  const module = load(compiled.code);
+  return execute(module, compiled.locs, fonts, { "@notes/studio": { eq, graph, molecule, lewis, curly, lanes, diagram, map, circuit }, "@notes/components": components }, saved, assets, narration);
 }

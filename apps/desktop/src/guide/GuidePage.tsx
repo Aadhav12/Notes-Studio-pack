@@ -16,6 +16,12 @@ export function GuidePage() {
             {s.text?.map((p) => <p key={p}>{p}</p>)}
             {s.list && <Table caption={s.title} columns={["Write", "What it does"]} rows={s.list} />}
             {s.code && <pre className="code-block">{s.code}</pre>}
+            {s.files?.map(([name, code]) => (
+              <figure key={name} className="guide-file">
+                <figcaption className="nk-small">{name}</figcaption>
+                <pre className="code-block">{code}</pre>
+              </figure>
+            ))}
           </section>
         ))}
       </div>

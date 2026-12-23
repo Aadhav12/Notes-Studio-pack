@@ -38,8 +38,14 @@ self.onmessage = async ({ data: { id, source, modules, assets, narration } }: Me
     const saved: Record<string, ScriptModule> = {};
     for (const [name, text] of Object.entries(modules)) {
       const part = compilePlain(text);
-      if (part.errors[0]) return reply({ type: "failed", id, message: `components/${name}.ts: ${part.errors[0].message}`, line: null });
+      if (part.errors[0]) return reply({ type: "failed", id, message: `${name.includes("/") ? name : `components/${name}`}.ts: ${part.errors[0].message}`, line: null });
       saved[name] = await load(part.code);
+    }
+    // Drawings kept in the asset library. A broken one only matters to a script that asks for it.
+    for (const asset of Object.values(assets)) {
+      if (asset.kind !== "drawing") continue;
+      const part = compilePlain(asset.source ?? "");
+      if (!part.errors[0]) saved[`assets/${asset.id}`] = await load(part.code);
     }
     const compiledAt = performance.now();
     const run = () => execute(module, compiled.locs, library, { "@notes/studio": { eq, graph, molecule, lewis, curly, lanes, diagram, map, circuit }, "@notes/components": components }, saved, assets, narration);

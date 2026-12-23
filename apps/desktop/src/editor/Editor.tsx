@@ -14,13 +14,13 @@ interface Props {
   paper: PaperId;
   pen: PenId;
   error: { line: number | null; message: string } | null;
-  /** Saved components, so the editor knows their types. */
+  /** The project's own files, keyed "folder/name", so the editor knows their types. */
   saved: Record<string, string>;
   onChange(source: string): void;
   onLine(line: number): void;
 }
 
-/** Comments in Notes Hand. Monaco measures these spans itself because of affectsLetterSpacing. */
+/** Comments in Adavic. Monaco measures these spans itself because of affectsLetterSpacing. */
 function commentDecorations(model: monaco.editor.ITextModel): monaco.editor.IModelDeltaDecoration[] {
   const lines = monaco.editor.tokenize(model.getValue(), "typescript");
   return lines.flatMap((tokens, i) =>
@@ -77,7 +77,7 @@ export const Editor = forwardRef<EditorHandle, Props>(function Editor({ initial,
   useEffect(() => applyTheme(paper, pen), [paper, pen]);
 
   useEffect(() => {
-    const libs = Object.entries(saved).map(([name, source]) => monaco.typescript.typescriptDefaults.addExtraLib(source, `file:///components/${name}.ts`));
+    const libs = Object.entries(saved).map(([name, source]) => monaco.typescript.typescriptDefaults.addExtraLib(source, `file:///${name}.ts`));
     return () => libs.forEach((lib) => lib.dispose());
   }, [saved]);
 

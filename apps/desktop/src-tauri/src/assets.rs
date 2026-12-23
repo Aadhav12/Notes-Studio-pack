@@ -3,7 +3,7 @@
 
 use std::{
     fs,
-    path::{Path, PathBuf},
+    path::PathBuf,
 };
 use tauri::ipc::{InvokeBody, Request, Response};
 
@@ -11,9 +11,8 @@ use tauri::ipc::{InvokeBody, Request, Response};
 const MOST: usize = 100 * 1024 * 1024;
 
 fn assets_dir(script: &str) -> Result<PathBuf, String> {
-    crate::check_script_path(script)?;
-    let parent = Path::new(script).parent().ok_or("The script has no folder")?;
-    Ok(parent.join("assets"))
+    // A drawing's or a scene's own file shares the assets of the script above it.
+    Ok(crate::project_dir(script)?.join("assets"))
 }
 
 /// Ids are lower-case letters, digits and hyphens, so they cannot reach outside the folder.

@@ -52,6 +52,8 @@ export function useAssets(script: string | null) {
 
   return {
     assets, data, images, problem,
+    /** The script the assets sit beside. */
+    script,
     /** False in the desktop app until the script is saved. */
     ready: !!store,
 
@@ -70,6 +72,18 @@ export function useAssets(script: string | null) {
       return id;
     },
 
+    /** Keeps a drawing made in code. Adding one again under the same name replaces it. */
+    async addDrawing(name: string, source: string, box: { x: number; y: number; w: number; h: number }, thumb: Uint8Array): Promise<string> {
+      const kept = await store!.list();
+      const before = kept.find((a) => a.kind === "drawing" && a.id === assetId(name, []));
+      const id = before?.id ?? assetId(name, kept.map((a) => a.id));
+      const record: AssetData = { id, name: before?.name ?? name, tags: before?.tags ?? [], kind: "drawing", width: box.w, height: box.h, origin: [box.x, box.y], source, original: "" };
+      await store!.write(id, "thumb.png", thumb);
+      await store!.write(id, "data.json", text(record));
+      await refresh();
+      return id;
+    },
+
     async save(record: AssetData): Promise<void> {
       await store!.write(record.id, "data.json", text(record));
       // The pictures stay as they are unless what the asset is has changed.
@@ -81,7 +95,7 @@ export function useAssets(script: string | null) {
     async reprocess(record: AssetData, kind: AssetData["kind"]): Promise<void> {
       const bytes = await store!.read(record.id, record.original as AssetFile);
       const made = await process(bytes, extension(record.original), kind);
-      const { strokes: _s, regions: _r, ...kept } = record;
+      const { strokes: _s, regions: _r, inks: _i, ...kept } = record;
       await this.save({ ...kept, ...made });
     },
 

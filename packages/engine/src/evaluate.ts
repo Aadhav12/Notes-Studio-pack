@@ -18,7 +18,7 @@ const EPSILON = 1e-9;
 export function stateAt(movie: Movie, t: number): Frame {
   const frame: Frame = {};
   for (const node of Object.values(movie.nodes)) {
-    const state = { visible: t + EPSILON >= node.born } as NodeState;
+    const state = { visible: t + EPSILON >= node.born && (node.died === undefined || t + EPSILON < node.died) } as NodeState;
     for (const prop of PROPS) state[prop] = baseValue(node, prop);
     frame[node.id] = state;
   }

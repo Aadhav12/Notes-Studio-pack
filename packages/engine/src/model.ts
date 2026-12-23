@@ -8,6 +8,8 @@ export const SCENE_WIDTH = 1920;
 export const SCENE_HEIGHT = 1080;
 /** Body text size in scene units; the pen width follows from it. */
 export const BODY_SIZE = 38;
+/** The effect that takes a scene off the page. */
+export const CLEAR = "scene change";
 
 export type NodeKind = "group" | "path" | "text" | "mask" | "image";
 
@@ -49,19 +51,26 @@ export interface TextData {
   align?: "left" | "center" | "right";
 }
 
-/** A flat area of colour in imported art. Rings are closed; holes are rings inside rings. */
+/** A flat area of colour in imported art. Rings are closed; holes are rings inside rings. `color` is the
+ *  picture's own "#rrggbb", or the name of one of the accepted colours chosen for it. */
 export interface Region { color: string; rings: Stroke[] }
 
 /** An imported picture, as the asset library keeps it. Sizes and points are in its own pixels. */
 export interface AssetData {
   id: string;
   name: string;
-  kind: "line" | "flat" | "photo" | "audio";
+  /** A "drawing" is one made in code, kept as its source. */
+  kind: "line" | "flat" | "photo" | "audio" | "drawing";
   tags: string[];
   width: number;
   height: number;
   strokes?: Stroke[];
+  /** The colour of each stroke, where the file gave it one. */
+  inks?: (string | null)[];
   regions?: Region[];
+  /** A drawing's code, and where its top left is from its [0, 0]. */
+  source?: string;
+  origin?: Point;
   /** The file it came from, as kept beside this record. */
   original: string;
 }
@@ -89,10 +98,13 @@ export interface NodeData {
   fill?: ColorRole;
   text?: TextData;
   born: number;
+  /** Gone from this moment: taken off when its scene ended. */
+  died?: number;
   /** A picture shown through the diagonal reveal; `id` is the asset's. */
   image?: { id: string; width: number; height: number; reveal: RevealSettings };
   /** Colour areas brushed in after the outlines are drawn. */
   regions?: Region[];
+  inks?: (string | null)[];
   /** Closed outlines that are filled, not stroked: typeset maths. Writing wipes them on from the left. */
   solid?: boolean;
   /** Later shapes of a pen object, which the "morph" property blends between: 1 is the first of these. */
@@ -134,5 +146,9 @@ export interface Movie {
   /** The time on the clock when a call that made a node or animation ran. */
   marks: { loc: number; time: number }[];
   duration: number;
+  /** Set when this is a drawing shown on its own, with its size if it has one. */
+  drawing?: { size?: [number, number] };
+  /** The scenes in order, when there is more than one. */
+  scenes?: { name: string; start: number; end: number }[];
   warnings: string[];
 }

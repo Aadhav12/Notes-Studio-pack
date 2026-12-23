@@ -1,5 +1,5 @@
 // molecule() and lewis(): structures drawn with the pen, with atoms, bonds and lone pairs to point at.
-import { build, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
+import { build, role, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
 import { group, strokes, text } from "@notes/engine/studio.ts";
 import { BODY_SIZE } from "@notes/engine/model.ts";
 import { smooth, type Point, type Stroke } from "@notes/engine/pen.ts";
@@ -68,6 +68,7 @@ function anchor(at: Point, r: number): NodeHandle {
 }
 
 function make(structure: Structure, smiles: string, options: MoleculeOptions, lewisStyle: boolean): Molecule {
+  options = { ...options, color: role(options.color) };
   const length = options.size ?? 100;
   if (!(length > 20)) throw new Error("A molecule's size is the length of a bond, above 20");
   const size = Math.min(BODY_SIZE * 1.3, length * 0.42);
@@ -220,8 +221,8 @@ function make(structure: Structure, smiles: string, options: MoleculeOptions, le
   const node = group(order, { at: options.at, color: options.color, opacity: options.opacity, rotation: options.rotation, scale: options.scale, pen: options.pen, name: options.name ?? options.label ?? "molecule" }) as Molecule;
 
   const b = build();
-  const list = drawn.get(b) ?? [];
-  drawn.set(b, list);
+  const list = drawn.get(b.scene) ?? [];
+  drawn.set(b.scene, list);
   list.push({
     owner: node,
     lines: lines.map((l) => l.map(moved)),

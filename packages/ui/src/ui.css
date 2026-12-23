@@ -2,8 +2,8 @@
 :root {
   --body: 17px;
   --pen: 1.33px;
-  --font-hand: "Notes Hand", "Trebuchet MS", sans-serif;
-  --font-caps: "Notes Caps", "Notes Hand", "Arial Narrow", sans-serif;
+  --font-hand: "Adavic", "Trebuchet MS", sans-serif;
+  --font-caps: "Adavic Caps", "Adavic", "Arial Narrow", sans-serif;
   --font-code: "Cascadia Code", Consolas, "Courier New", monospace;
   --chrome-font: var(--font-hand);
   --chrome-caps: var(--font-caps);

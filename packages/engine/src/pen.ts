@@ -45,14 +45,13 @@ export function line(r: Random, from: Point, to: Point, wobble = 1.6): Stroke {
   return smooth(points);
 }
 
-/** A circle drawn in one go, overlapping itself a little. */
-export function ring(r: Random, cx: number, cy: number, radius: number, start = -2, sweep = 6.75): Stroke {
-  const points: Point[] = [];
-  for (let i = 0; i < 13; i++) {
-    const t = start + (sweep * i) / 12, q = radius * (1 + r.noise(0.018));
-    points.push([cx + q * Math.cos(t), cy + q * Math.sin(t)]);
-  }
-  return smooth(points, false, 3);
+/** A circle drawn in one go, ending exactly where it began. */
+export function ring(r: Random, cx: number, cy: number, radius: number, start = -2): Stroke {
+  const points = Array.from({ length: 12 }, (_, i): Point => {
+    const t = start + (Math.PI * 2 * i) / 12, q = radius * (1 + r.noise(0.012));
+    return [cx + q * Math.cos(t), cy + q * Math.sin(t)];
+  });
+  return smooth(points, true, 3);
 }
 
 /** A rounded rectangle in one stroke, closing where it started. */

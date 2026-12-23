@@ -16,7 +16,7 @@ export const library: LibraryEntry[] = [
   { name: "callout", title: "Callout", category: "Text", about: "A short aside with a coloured lead-in.", example: "{ title: \"Remember\", text: \"A ==chiral centre== has four different groups.\" }" },
   { name: "highlightText", title: "Highlighted text", category: "Text", about: "A sentence with parts under the highlighter.", example: "{ text: \"The two forms are ==non-superimposable== mirror images.\" }" },
   { name: "divider", title: "Divider", category: "Text", about: "A light rule across the page, with an optional label.", example: "{ label: \"next\" }" },
-  { name: "labelArrow", title: "Label arrow", category: "Text", about: "A note with a curved arrow to point at something.", example: "{ text: \"chiral centre\" }" },
+  { name: "labelArrow", title: "Label arrow", category: "Text", about: "A label joined by a straight line to a point. at places the label, point is what it names.", example: "{ text: \"chiral centre\" }" },
   { name: "stepList", title: "Step list", category: "Lists", about: "Numbered steps with large numerals and an optional second line.", example: "{ steps: [\"Find the carbon\", { text: \"Rank the groups\", detail: \"by atomic number\" }] }" },
   { name: "definitionList", title: "Definition list", category: "Lists", about: "Terms in capitals, each with its meaning.", example: "{ items: [{ term: \"Chiral\", meaning: \"not the same as its mirror image\" }, { term: \"Racemate\", meaning: \"an equal mix of both forms\" }] }" },
   { name: "bulletList", title: "Bullet list", category: "Lists", about: "Points marked with small drawn circles, in one or more columns.", example: "{ items: [\"Same formula\", \"Same bonds\", \"Different shape in space\"] }" },

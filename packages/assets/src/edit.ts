@@ -1,15 +1,21 @@
 // The cleanup editor's changes. Each returns new lists, so that undo is just keeping the old ones.
 import type { AssetData } from "@notes/engine/model.ts";
 
-export type Art = Pick<AssetData, "strokes" | "regions">;
+export type Art = Pick<AssetData, "strokes" | "regions" | "inks">;
 
-export const removeStrokes = (art: Art, picked: number[]): Art => ({ ...art, strokes: art.strokes!.filter((_, i) => !picked.includes(i)) });
+const without = <T,>(list: T[] | undefined, picked: number[]) => list?.filter((_, i) => !picked.includes(i));
+/** Each stroke's colour stays with it. */
+const withStrokes = (art: Art, strokes: Art["strokes"], inks: Art["inks"]): Art => ({ ...art, strokes, ...(art.inks && { inks }) });
+
+export const removeStrokes = (art: Art, picked: number[]): Art => withStrokes(art, without(art.strokes, picked), without(art.inks, picked));
 
 /** Moves a stroke earlier (-1) or later (1) in the drawing order. */
 export function moveStroke(art: Art, at: number, by: -1 | 1): { art: Art; at: number } {
   const strokes = [...art.strokes!], to = Math.min(strokes.length - 1, Math.max(0, at + by));
+  const inks = art.inks && [...art.inks];
   strokes.splice(to, 0, ...strokes.splice(at, 1));
-  return { art: { ...art, strokes }, at: to };
+  inks?.splice(to, 0, ...inks.splice(at, 1));
+  return { art: withStrokes(art, strokes, inks), at: to };
 }
 
 /** One stroke out of several, in the order picked, each turned so its nearer end comes next. */
@@ -25,7 +31,9 @@ export function mergeStrokes(art: Art, picked: number[]): Art {
   });
   const at = Math.min(...picked);
   const strokes = art.strokes!.flatMap((s, i) => (i === at ? [line] : picked.includes(i) ? [] : [s]));
-  return { ...art, strokes };
+  // The joined line takes the colour of the first one picked.
+  const inks = art.inks?.flatMap((ink, i) => (i === at ? [art.inks![picked[0]!]!] : picked.includes(i) ? [] : [ink]));
+  return withStrokes(art, strokes, inks);
 }
 
 export const reverseStroke = (art: Art, at: number): Art => ({ ...art, strokes: art.strokes!.map((s, i) => (i === at ? [...s].reverse() : s)) });

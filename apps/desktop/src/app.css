@@ -33,6 +33,12 @@
 .timeline-seek { position: absolute; top: 0; left: 0; width: 100%; height: 34px; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .timeline-track:has(.timeline-seek:focus-visible) { outline: 2.5px solid var(--ink); }
 .timeline-tick { position: absolute; top: 12px; translate: -50% 0; }
+.guide-file { margin: 0 0 12px; }
+.files-list { list-style: none; margin: 0 0 12px; padding: 0; max-height: 240px; overflow-y: auto; }
+.files-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 3px 0; }
+.files-new { display: flex; gap: 8px; margin-top: 8px; }
+.timeline-scenes { position: relative; height: 22px; }
+.timeline-scene { position: absolute; top: 0; height: 20px; padding: 0 4px; border: 0; border-left: 2px solid var(--ink); background: none; color: inherit; overflow: hidden; white-space: nowrap; text-align: left; cursor: pointer; z-index: 2; }
 .timeline-lanes { position: relative; background: repeating-linear-gradient(to bottom, transparent 0 23px, var(--rule) 23px 24px); }
 .timeline-bar { position: absolute; height: 20px; min-width: 6px; padding: 0 6px; border: 0; background: var(--tint); border-radius: 9px 5px 11px 6px / 8px 11px 6px 9px; overflow: hidden; white-space: nowrap; text-align: left; font-size: 14px !important; line-height: 20px; cursor: pointer; }
 .timeline-now { position: absolute; top: 14px; bottom: 0; width: 2px; margin-left: -1px; background: var(--red-ink); border-radius: 2px; rotate: 0.3deg; pointer-events: none; }

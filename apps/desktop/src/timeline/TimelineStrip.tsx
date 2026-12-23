@@ -1,6 +1,7 @@
 // A ruled strip where every animation is a highlighter bar and the current moment a red pen mark.
 import { useMemo } from "react";
 import type { Movie } from "@notes/engine";
+import { CLEAR } from "@notes/engine/model.ts";
 import type { Recording } from "../narration/useNarration.ts";
 
 interface Bar { key: string; start: number; end: number; label: string; loc: number | undefined; lane: number }
@@ -9,6 +10,7 @@ interface Bar { key: string; start: number; end: number; label: string; loc: num
 function bars(movie: Movie): Bar[] {
   const seen = new Map<string, Bar>();
   for (const e of movie.entries) {
+    if (e.effect === CLEAR) continue;
     const key = `${e.node} ${e.effect} ${e.start}`;
     if (!seen.has(key)) seen.set(key, { key, start: e.start, end: e.start + e.duration, label: `${e.effect} ${movie.nodes[e.node]!.name}`, loc: e.locs[0], lane: 0 });
   }
@@ -35,6 +37,15 @@ export function TimelineStrip({ movie, recording, time, onPick, onSeek }: { reco
         {Array.from({ length: Math.floor(duration / step) + 1 }, (_, i) => (
           <span key={i} className="timeline-tick nk-small nk-quiet" style={{ left: percent(i * step) }}>{i * step}s</span>
         ))}
+        {movie?.scenes && (
+          <div className="timeline-scenes">
+            {movie.scenes.map((scene, i) => (
+              <button key={i} type="button" className="timeline-scene nk-small" style={{ left: percent(scene.start), width: percent(scene.end - scene.start) }} title={`${scene.name}, ${scene.start.toFixed(2)} to ${scene.end.toFixed(2)} s`} onClick={() => onSeek(scene.start)}>
+                {scene.name}
+              </button>
+            ))}
+          </div>
+        )}
         {recording && (
           <div className="timeline-narration">
             <svg viewBox={`0 0 ${duration} 2`} preserveAspectRatio="none" aria-hidden="true">

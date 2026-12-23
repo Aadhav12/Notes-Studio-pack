@@ -9,7 +9,7 @@ export const cuts: Record<FontFamily, readonly { weight: number; ratio: number }
   ],
 };
 
-export const familyNames: Record<FontFamily, string> = { hand: "Notes Hand", caps: "Notes Caps" };
+export const familyNames: Record<FontFamily, string> = { hand: "Adavic", caps: "Adavic Caps" };
 
 /** The cut whose intended size is closest (by ratio) to `size`. */
 export function pickCut(family: FontFamily, size: number, bodySize: number): number {

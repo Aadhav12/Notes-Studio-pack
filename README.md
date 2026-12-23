@@ -58,6 +58,9 @@ take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector p
 
 ## Assets
 
+Imported colours (not photos) become shades of the video's pen, by lightness, with greys kept grey
+(`packages/tokens/src/swatch.ts`). Cleanup can choose another shade.
+
 The Assets tab imports SVG, PNG, JPEG, WebP and sound files into `assets/<id>/` beside the script.
 `asset("id")` draws line art with the pen, draws then brush-fills flat art, and uncovers photos with the
 diagonal reveal (`packages/engine/src/reveal.ts`).
@@ -84,7 +87,8 @@ the repository in `vendor/whisper/` (or a folder named by `NOTES_WHISPER`):
 - `bin/Release/`: unzipped from `whisper-bin-x64.zip` in the `ggml-org/whisper.cpp` releases
 - `ggml-base.bin`: from `ggerganov/whisper.cpp` on Hugging Face
 
-The installer does not include them yet.
+To build an installer that includes them, run `npx tauri build --no-bundle` from `apps/desktop`, then NSIS's
+`makensis tools/installer.nsi`. The setup file lands in `apps/desktop/src-tauri/target/release/`.
 
 ## Diagrams
 
@@ -94,6 +98,24 @@ and cover only the large countries in it.
 
 The hand-made Science components (equation, reaction, tetrahedral centre, mirror pair, skeletal
 formula) are replaced by the builders: hidden from the Library, still importable by old scripts.
+
+## Scenes and drawings
+
+`video(name, scenes)` plays several `scene()`s as one video, clearing the page between them.
+`drawing()` makes a picture of several objects that is placed as one; colours named `primary`,
+`tint`, `text` and so on follow the paper and pen. Either can live in its own file, in a `scenes`
+or `drawings` folder next to the script (the **Files** button makes and opens them). Inside a
+drawing, coordinates are used as written: `[0, 0]` is its top left, the point `at` places. Give it
+`{ size: [width, height] }` and the preview outlines that box.
+**Add to Assets**, shown while a drawing's own file is open, keeps a copy that any script beside the
+same `assets` folder can place with `asset("name")`.
+
+```ts
+import { video } from "@notes/studio";
+import intro from "./scenes/intro";
+
+export default video("Lesson", [intro]);
+```
 
 ## Guide
 

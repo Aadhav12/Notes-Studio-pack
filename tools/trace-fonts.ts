@@ -14,7 +14,7 @@ const REFERENCE = 400;
 
 function glyphs(font: Font): Map<string, number> {
   const found = new Map<string, number>();
-  for (let id = 0; id < 1000; id++) if (font.outline(id)) found.set(font.glyphName(id), id);
+  for (let id = 0; id < 4000; id++) if (font.outline(id)) found.set(font.glyphName(id), id);
   return found;
 }
 

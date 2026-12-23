@@ -25,10 +25,19 @@ export async function saveScript(source: string, path: string | null): Promise<s
   return target;
 }
 
-/** The components saved in the folder next to a script, by name. */
-export async function readComponents(script: string): Promise<Record<string, string>> {
-  return Object.fromEntries(await invoke<[string, string][]>("read_components", { script }));
+export type Folder = "components" | "drawings" | "scenes";
+
+export const readScript = (path: string) => invoke<string>("read_script", { path });
+
+/** The files in the folders next to a script, keyed "folder/name". */
+export async function readParts(script: string): Promise<Record<string, string>> {
+  return Object.fromEntries(await invoke<[string, string][]>("read_parts", { script }));
 }
 
-export const writeComponent = (script: string, name: string, source: string) =>
-  invoke<void>("write_component", { script, name, source });
+export const writePart = (script: string, folder: Folder, name: string, source: string) =>
+  invoke<void>("write_part", { script, folder, name, source });
+
+export async function openPart(script: string, part: string): Promise<{ path: string; source: string }> {
+  const path = await invoke<string>("part_path", { script, part });
+  return { path, source: await invoke<string>("read_script", { path }) };
+}

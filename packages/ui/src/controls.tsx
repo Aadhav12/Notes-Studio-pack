@@ -84,7 +84,7 @@ export function Slider({ value, onChange, min = 0, max = 100, step = 1, label }:
       <Deco
         draw={(w, h, r) => {
           const x = 8 + (w - 16) * at;
-          return [{ stroke: line(r, [3, h / 2], [w - 3, h / 2]) }, { cls: "nk-dot", closed: true, stroke: ring(r, x, h / 2, 6, 0, 6.28) }];
+          return [{ stroke: line(r, [3, h / 2], [w - 3, h / 2]) }, { cls: "nk-dot", closed: true, stroke: ring(r, x, h / 2, 6, 0) }];
         }}
       />
       <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />

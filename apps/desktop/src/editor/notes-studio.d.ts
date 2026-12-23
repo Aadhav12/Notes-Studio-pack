@@ -2,11 +2,15 @@
 declare module "@notes/studio" {
   export type Point = [number, number];
   export type ColorRole = "text" | "ink" | "tint" | "quiet" | "rule" | "paper";
+  /** A colour by its job, so it follows the paper and pen. "primary" is the pen colour. */
+  export type Colour = ColorRole | "primary";
   export type Easing = "linear" | "smooth" | "out";
   export type Pen = "cyan" | "magenta" | "yellow" | "green" | "red" | "blue" | "purple" | "orange" | "graphite";
 
   /** Something that takes time. `yield*` it to put it on the timeline. */
   export interface Animation {
+    /** The same, played faster: 2 takes half as long, 0.5 twice as long. */
+    speed(factor: number): Animation;
     [Symbol.iterator](): Generator<Animation, void, unknown>;
   }
   export type Playable = Animation | Generator<Animation, unknown, unknown>;
@@ -31,7 +35,7 @@ declare module "@notes/studio" {
     lineWidth?: number;
     /** Position of the top left, in scene units on the 1920 x 1080 canvas. */
     at?: Point;
-    color?: ColorRole;
+    color?: Colour;
     opacity?: number;
     rotation?: number;
     scale?: number;
@@ -55,7 +59,7 @@ declare module "@notes/studio" {
   }
   export interface ShapeOptions extends NodeOptions {
     /** Fill closed shapes with this colour role, usually "tint". */
-    fill?: ColorRole;
+    fill?: Colour;
   }
 
   export interface Stage {
@@ -67,7 +71,41 @@ declare module "@notes/studio" {
   export interface SceneDefinition {
     name: string;
   }
-  export function scene(name: string, body: (s: Stage) => Generator<Animation, unknown, unknown>, options?: { beats?: Record<string, number> }): SceneDefinition;
+  export function scene(name: string, body: (s: Stage) => Generator<Animation, unknown, unknown>, options?: {
+    /** Times for beat(), counted from the start of this scene. */
+    beats?: Record<string, number>;
+    /** How fast the whole scene plays, waits included: 2 is twice as fast. */
+    speed?: number;
+    /** Leave what this scene drew on screen for the next one. */
+    keep?: boolean;
+  }): SceneDefinition;
+
+  export interface VideoDefinition { name: string }
+  /** Plays scenes one after another as one video. Export it as the script's default. */
+  export function video(name: string, scenes: SceneDefinition[], options?: {
+    /** How long each scene takes to clear before the next. 0 cuts straight over. */
+    between?: number;
+    /** How fast every scene plays. */
+    speed?: number;
+    beats?: Record<string, number>;
+  }): VideoDefinition;
+
+  export interface DrawingOptions extends NodeOptions {
+    /** How wide on the page; the height follows. */
+    width?: number;
+  }
+  export type Drawn = NodeHandle & {
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+    /** An object inside it, by the name it was given. */
+    part(name: string): NodeHandle;
+  };
+  export type Drawing<P extends object = {}> = (options?: P & DrawingOptions) => Drawn;
+  /** A picture made of other objects, placed as one. Its own options arrive in `make`. */
+  export function drawing<P extends object = {}>(make: (options: P) => NodeHandle[] | NodeHandle, settings?: {
+    /** The drawing's own page, [width, height], from [0, 0] at its top left. */
+    size?: [number, number];
+  }): Drawing<P>;
 
   export function text(value: string, options?: TextOptions): NodeHandle;
   export function title(value: string, options?: TextOptions): NodeHandle;
@@ -150,9 +188,13 @@ declare module "@notes/studio" {
     /** Uncovers a photo with broad marker strokes, corner to corner. */
     reveal(kind?: "diagonal", seconds?: number, settings?: RevealSettings): Animation;
     place(at: Point, options?: { width?: number }): Asset;
+    enter(seconds?: number): Animation;
+    exit(seconds?: number): Animation;
+    /** An object inside a drawing, by the name it was given. */
+    part(name: string): NodeHandle;
   };
-  /** A picture from the Assets tab, by its id. */
-  export function asset(id: string, options?: AssetOptions): Asset;
+  /** A picture or drawing from the Assets tab, by its id. A drawing's own settings go in with the rest. */
+  export function asset(id: string, options?: AssetOptions & { [setting: string]: unknown }): Asset;
   export interface MoleculeOptions extends NodeOptions {
     /** The length of a bond on the page. */
     size?: number;
@@ -226,6 +268,8 @@ declare module "@notes/studio" {
   export function sequence(...children: Playable[]): Animation;
   export function stagger(gap: number, ...children: Playable[]): Animation;
   export function wait(seconds: number): Animation;
+  /** Plays something, such as your own generator of steps, faster or slower. */
+  export function speed(factor: number, ...children: Playable[]): Animation;
   export function loop(times: number, body: (i: number) => Playable): Animation;
   /** Waits until a narration word is spoken. */
   export function beat(word: string): Animation;
@@ -291,8 +335,10 @@ declare module "@notes/components" {
   }): Component<{ lines: NodeHandle[]; label: NodeHandle | null }>;
   export function labelArrow(props: Common & {  
     text: string;
-    /** Which way the arrow points. */
-    direction?: "left" | "right";
+    /** What is being labelled: the line ends exactly here. `at` is the label's top left. */
+    point?: Point;
+    /** false leaves a plain line, without the arrow head. */
+    head?: boolean;
   }): Component<{ arrow: NodeHandle; text: NodeHandle }>;
   export function stepList(props: Common & {  
     steps: (string | { text: string; detail?: string })[];

@@ -25,14 +25,19 @@ export class Build {
   /** The words of the narration, if there is one. */
   words: Word[] = [];
   clock = 0;
+  /** Replaced for each scene, for what builders remember about the page. */
+  scene: object = {};
   lastLoc: number | null = null;
   private counts = new Map<string, number>();
+
+  /** The code of a drawing kept in the asset library, run. */
+  drawingAsset?: (id: string) => unknown;
 
   constructor(readonly fonts: FontLibrary, readonly locs: Loc[], readonly assets: Record<string, AssetData> = {}) {}
 
   /** Ids come from content, not line numbers, so editing elsewhere does not change any wobble. */
   id(kind: NodeKind, content: string): string {
-    if (this.nodes.size >= MAX_NODES) throw new Error(`A scene can have at most ${MAX_NODES} objects`);
+    if (this.nodes.size >= MAX_NODES) throw new Error(`A video can have at most ${MAX_NODES} objects`);
     const key = `${kind}-${hash(content).toString(36)}`;
     const n = this.counts.get(key) ?? 0;
     this.counts.set(key, n + 1);
@@ -40,7 +45,7 @@ export class Build {
   }
 
   push(entry: (typeof this.entries)[number]): void {
-    if (this.entries.length >= MAX_ENTRIES) throw new Error(`A scene can have at most ${MAX_ENTRIES} animations (is a loop running away?)`);
+    if (this.entries.length >= MAX_ENTRIES) throw new Error(`A video can have at most ${MAX_ENTRIES} animations (is a loop running away?)`);
     this.entries.push(entry);
   }
 }
@@ -54,12 +59,16 @@ export function setBuild(next: Build | null): void {
   current = next;
 }
 
+/** A colour by its job, so that it follows the paper and pen. "primary" is the pen colour, as "ink" is. */
+export type Colour = ColorRole | "primary";
+export const role = <T extends Colour | undefined>(colour: T) => (colour === "primary" ? "ink" : colour) as Exclude<T, "primary"> | Extract<T, ColorRole>;
+
 export interface NodeOptions {
   /** How thick its lines are: 1 is the pen, 0.5 half as thick. */
   lineWidth?: number;
   /** Position of the node's top left, in scene units. */
   at?: Point;
-  color?: ColorRole;
+  color?: Colour;
   opacity?: number;
   rotation?: number;
   scale?: number;
@@ -87,8 +96,8 @@ export class NodeHandle {
       x: options.at?.[0] ?? 0, y: options.at?.[1] ?? 0,
       rotation: options.rotation ?? 0, scale: options.scale ?? 1,
       anchor: [bounds.x + bounds.w / 2, bounds.y + bounds.h / 2],
-      opacity: options.opacity ?? 1, color: options.color ?? init.color ?? "text", lineWidth: options.lineWidth,
-      seed: id, bounds, strokes: init.strokes, fill: init.fill, text: init.text,
+      opacity: options.opacity ?? 1, color: role(options.color) ?? init.color ?? "text", lineWidth: options.lineWidth,
+      seed: id, bounds, strokes: init.strokes, fill: role(init.fill as Colour | undefined), text: init.text,
       born: 0, locs: this.locs, swipe: init.swipe, pen: options.pen,
     };
     for (const child of children) child.data.parent = id;
@@ -179,7 +188,8 @@ type Spec =
   | { type: "until"; time: number | ((now: number) => number) }
   | { type: "all"; children: Playable[] }
   | { type: "stagger"; gap: number; children: Playable[] }
-  | { type: "sequence"; children: Playable[] };
+  | { type: "sequence"; children: Playable[] }
+  | { type: "speed"; factor: number; child: Playable };
 
 export type Playable = Animation | Generator<Animation, unknown, unknown>;
 
@@ -187,9 +197,18 @@ export type Playable = Animation | Generator<Animation, unknown, unknown>;
 export class Animation {
   readonly locs: number[] = [];
   constructor(readonly spec: Spec) {}
+  /** The same, played faster: 2 takes half as long, 0.5 twice as long. */
+  speed(factor: number): Animation {
+    return new Animation({ type: "speed", factor: checkSpeed(factor), child: this });
+  }
   *[Symbol.iterator](): Generator<Animation, void, unknown> {
     yield this;
   }
+}
+
+export function checkSpeed(factor: number): number {
+  if (!(factor >= 0.01 && factor <= 100)) throw new Error(`A speed is a number from 0.01 to 100, where 2 is twice as fast (got ${factor})`);
+  return factor;
 }
 
 export function checkedGap(gap: number): number {
@@ -198,7 +217,7 @@ export function checkedGap(gap: number): number {
 export const waitFor = (seconds: number) => new Animation({ type: "wait", seconds: checkSeconds(seconds) });
 
 /** Plays `item` from time `start` and returns when it ends. */
-export function run(item: Playable, start: number, outer: number[] = []): number {
+export function run(item: Playable, start: number, outer: number[] = [], rate = 1): number {
   const b = build();
   if (item instanceof Animation) {
     const locs = [...new Set([...item.locs, ...outer])];
@@ -206,19 +225,22 @@ export function run(item: Playable, start: number, outer: number[] = []): number
     switch (spec.type) {
       case "tween": {
         if (!spec.node.attached) b.warnings.push(`"${spec.node.data.name}" is animated but was never added with s.add()`);
-        for (const part of spec.parts) b.push({ start, duration: spec.seconds, node: spec.node.data.id, effect: spec.effect, locs, ...part });
-        return start + spec.seconds;
+        const duration = spec.seconds / rate;
+        for (const part of spec.parts) b.push({ start, duration, node: spec.node.data.id, effect: spec.effect, locs, ...part });
+        return start + duration;
       }
       case "wait":
-        return start + spec.seconds;
+        return start + spec.seconds / rate;
+      case "speed":
+        return run(spec.child, start, locs, rate * spec.factor);
       case "until":
         return Math.max(start, typeof spec.time === "number" ? spec.time : spec.time(start));
       case "all":
-        return Math.max(start, ...spec.children.map((c) => run(c, start, locs)));
+        return Math.max(start, ...spec.children.map((c) => run(c, start, locs, rate)));
       case "stagger":
-        return Math.max(start, ...spec.children.map((c, i) => run(c, start + i * spec.gap, locs)));
+        return Math.max(start, ...spec.children.map((c, i) => run(c, start + (i * spec.gap) / rate, locs, rate)));
       case "sequence":
-        return spec.children.reduce((t, c) => run(c, t, locs), start);
+        return spec.children.reduce((t, c) => run(c, t, locs, rate), start);
     }
   }
   if (typeof item?.next !== "function") throw new Error("Only animations and generators can be played (did a function return nothing?)");
@@ -228,7 +250,7 @@ export function run(item: Playable, start: number, outer: number[] = []): number
     b.clock = time;
     const next = item.next();
     if (next.done) return time;
-    time = run(next.value, time, outer);
+    time = run(next.value, time, outer, rate);
   }
 }
 

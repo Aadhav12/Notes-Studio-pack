@@ -40,16 +40,16 @@ describe("outline fonts", () => {
 
 describe("stroke fonts", () => {
   const data: StrokeFontData = {
-    format: "notes-strokefont", version: 1, family: "Notes Hand", weight: 400,
+    format: "notes-strokefont", version: 1, family: "Adavic", weight: 400,
     unitsPerEm: 1000, ascender: 950, descender: -330,
-    shapingFont: { file: "NotesHand-400.ttf", sha256: "test" },
+    shapingFont: { file: "Adavic-400.ttf", sha256: "test" },
     glyphs: {},
   };
 
   it("drop in by glyph id without other changes", () => {
-    const outline = createFont(bytes("NotesHand-400"), "Notes Hand", 400);
+    const outline = createFont(bytes("Adavic-400"), "Adavic", 400);
     const id = outline.shape("l").glyphs[0]!.id;
-    const withStrokes = createFont(bytes("NotesHand-400"), "Notes Hand", 400,
+    const withStrokes = createFont(bytes("Adavic-400"), "Adavic", 400,
       parseStrokeFont({ ...data, glyphs: { [id]: { advance: 200, strokes: [{ points: [[50, 700], [60, 0]] }] } } }));
     expect(withStrokes.strokes(id)![0]!.points).toHaveLength(2);
   });

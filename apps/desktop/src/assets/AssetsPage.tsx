@@ -8,6 +8,7 @@ import type { Insertion } from "../library/insert.ts";
 import { Player } from "../library/Player.tsx";
 import { Builder } from "../worker/builder.ts";
 import { Cleanup } from "./Cleanup.tsx";
+import { canUseFiles, readParts } from "../files.ts";
 import { ACCEPT } from "./importFile.ts";
 import type { AssetLibrary } from "./useAssets.ts";
 
@@ -16,6 +17,7 @@ const CORNERS = (["top-left", "top-right", "bottom-left", "bottom-right"] as con
 
 /** The statements that put an asset on the page. */
 function lines(data: AssetData, reveal: RevealSettings, width: number): string[] {
+  if (data.kind === "drawing") return [`const {c} = {s}.add(asset(${JSON.stringify(data.id)}, { at: {at} }));`, "yield* {c}.enter();"];
   const given = Object.entries(reveal).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
   return [
     `const {c} = {s}.add(asset(${JSON.stringify(data.id)}, { at: {at}, width: ${width} }));`,
@@ -53,6 +55,9 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
   const data = item?.data;
   const reveal: RevealSettings = { ...(from !== "top-left" && { from }), ...(strokes !== 20 && { strokes }), ...(oneWay && { oneWay }) };
   const width = data && data.width ? Math.round(Math.min(640, (640 * data.width) / data.height)) : 0;
+  // A drawing is placed by its [0, 0], which need not be its top left.
+  const [ox, oy] = data?.origin ?? [0, 0];
+  const at = `[${Math.round(160 - ox)}, ${Math.round(160 - oy)}]`;
 
   useEffect(() => void loadFonts().then(setFonts), []);
 
@@ -64,10 +69,19 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
       if (result.type === "built") setMovie({ id: data.id, movie: result.movie });
       else setProblem(result.message);
     });
-    builder.assets = { [data.id]: data };
-    const body = lines(data, JSON.parse(settings) as RevealSettings, width).join("\n").replaceAll("{c}", "a").replaceAll("{s}", "s").replaceAll("{at}", "[160, 160]");
-    builder.build(`import { scene, asset } from "@notes/studio";\nexport default scene("preview", function* (s) {\n${body}\n});`);
-    return () => builder.dispose();
+    builder.assets = library.data;
+    const body = lines(data, JSON.parse(settings) as RevealSettings, width).join("\n").replaceAll("{c}", "a").replaceAll("{s}", "s").replaceAll("{at}", at);
+    let gone = false;
+    // A drawing may import the project's other files.
+    void (data.kind === "drawing" && library.script && canUseFiles ? readParts(library.script) : Promise.resolve({})).then((parts) => {
+      if (gone) return;
+      builder.modules = parts;
+      builder.build(`import { scene, asset } from "@notes/studio";\nexport default scene("preview", function* (s) {\n${body}\n});`);
+    }).catch((e) => setProblem(String(e)));
+    return () => {
+      gone = true;
+      builder.dispose();
+    };
   }, [data, settings]);
 
   const attempt = async (work: () => Promise<unknown>) => {
@@ -115,7 +129,7 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
             <div className="assets-actions">
               <Field key={`n${data.id}`} label="Name" value={data.name} onDone={(name) => void attempt(() => library.save({ ...data, name: name.trim() || data.name }))} />
               <Field key={`t${data.id}`} label="Tags, with commas" value={data.tags.join(", ")} onDone={(tags) => void attempt(() => library.save({ ...data, tags: tags.split(",").map((t) => t.trim()).filter(Boolean) }))} />
-              {data.kind !== "audio" && <Select label="Treat as" value={data.kind} options={KINDS} onChange={(kind) => void attempt(() => library.reprocess(data, kind))} />}
+              {data.kind !== "audio" && data.kind !== "drawing" && <Select label="Treat as" value={data.kind} options={KINDS} onChange={(kind) => void attempt(() => library.reprocess(data, kind))} />}
             </div>
             <p className="nk-small nk-quiet">id: {data.id}</p>
 
@@ -134,16 +148,16 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
                     <Toggle label="All one way" checked={oneWay} onChange={setOneWay} />
                   </div>
                 )}
-                <pre className="code-block">{lines(data, reveal, width).join("\n").replaceAll("{c}", "a").replaceAll("{s}", "s").replaceAll("{at}", "[160, 160]")}</pre>
+                <pre className="code-block">{lines(data, reveal, width).join("\n").replaceAll("{c}", "a").replaceAll("{s}", "s").replaceAll("{at}", at)}</pre>
               </>
             )}
             <div className="row">
               {data.kind !== "audio" && (
-                <Button variant="primary" onClick={() => onInsert({ name: "asset", from: "@notes/studio", example: "{}", lines: lines(data, reveal, width), size: { w: width, h: (width * data.height) / data.width } })}>Add to my scene</Button>
+                <Button variant="primary" onClick={() => onInsert({ name: "asset", from: "@notes/studio", example: "{}", lines: lines(data, reveal, width), ...(data.kind === "drawing" ? { size: { w: data.width, h: data.height }, offset: data.origin } : { size: { w: width, h: (width * data.height) / data.width } }) })}>Add to my scene</Button>
               )}
               <Button onClick={() => setDeleting(true)}>Delete asset</Button>
             </div>
-            {data.kind !== "photo" && data.kind !== "audio" && <Cleanup data={data} onSave={(next) => void attempt(() => library.save(next))} />}
+            {(data.kind === "line" || data.kind === "flat") && <Cleanup data={data} look={look} onSave={(next) => void attempt(() => library.save(next))} />}
           </>
         )}
       </div>

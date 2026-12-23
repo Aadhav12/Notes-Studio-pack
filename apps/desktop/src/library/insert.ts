@@ -12,6 +12,8 @@ export interface Insertion {
   lines?: string[];
   /** How much room it takes, when known. */
   size?: { w: number; h: number };
+  /** Where its top left is from the point `at` sets, when they differ. */
+  offset?: [number, number];
   /** Where to put it; the top left of the page otherwise. */
   at?: [number, number];
 }

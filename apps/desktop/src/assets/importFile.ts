@@ -1,6 +1,7 @@
 // Reading a chosen file into an asset: decode it, decide what it is, and precompute how it is drawn.
 import { classify, flatArt, lineArt, simplify } from "@notes/assets";
 import type { AssetData, Point, Region, Stroke } from "@notes/engine";
+import { swatchOf } from "@notes/tokens";
 
 export const ACCEPT = ".svg,.png,.jpg,.jpeg,.webp,.mp3,.wav,.m4a,.aac,.flac,.ogg";
 const AUDIO = ["mp3", "wav", "m4a", "aac", "flac", "ogg"];
@@ -48,8 +49,10 @@ export async function thumbnail(image: HTMLImageElement): Promise<Uint8Array> {
 
 const round = (strokes: Stroke[]): Stroke[] => strokes.map((s) => s.map(([x, y]): Point => [Math.round(x * 10) / 10, Math.round(y * 10) / 10]));
 
+const toHex = (rgb: number[]) => `#${rgb.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+
 /** An SVG's own shapes, which are far better than tracing its picture. Null if it has things only a picture can show. */
-function vectors(source: string): Pick<AssetData, "kind" | "width" | "height" | "strokes" | "regions"> | null {
+function vectors(source: string): Pick<AssetData, "kind" | "width" | "height" | "strokes" | "regions" | "inks"> | null {
   const parsed = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
   if (parsed.nodeName !== "svg" || parsed.querySelector("image, text, use, linearGradient, radialGradient, pattern, filter")) return null;
   // It goes into the page to be measured, so nothing in it may run or fetch.
@@ -70,6 +73,7 @@ function vectors(source: string): Pick<AssetData, "kind" | "width" | "height" | 
   document.body.append(host);
   try {
     const strokes: Stroke[] = [];
+    const inks: (string | null)[] = [];
     const regions: (Region & { size: number })[] = [];
     let coloured = false;
     for (const el of host.querySelectorAll<SVGGeometryElement>("path, rect, circle, ellipse, line, polyline, polygon")) {
@@ -94,15 +98,19 @@ function vectors(source: string): Pick<AssetData, "kind" | "width" | "height" | 
         const [r, g, b] = fill as [number, number, number];
         coloured ||= Math.max(r, g, b) > 60;
         const xs = lines.flat().map((p) => p[0]), ys = lines.flat().map((p) => p[1]);
-        regions.push({ color: `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`, rings: round(lines), size: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) });
+        regions.push({ color: toHex(fill), rings: round(lines), size: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)) });
       }
       strokes.push(...lines);
+      const edge = style.stroke === "none" ? null : style.stroke.match(/[\d.]+/g)?.map(Number);
+      const ink = edge && (edge[3] ?? 1) > 0.05 ? toHex(edge) : null;
+      inks.push(...lines.map(() => ink && swatchOf(ink) !== "text" ? ink : null));
     }
     if (!strokes.length) return null;
     return {
       kind: coloured ? "flat" : "line",
       width: Math.round(w * scale), height: Math.round(h * scale),
       strokes: round(strokes),
+      inks: inks.some(Boolean) ? inks : undefined,
       // Outline-only art drops its black fills. Colour is brushed in as the file stacks it.
       regions: coloured ? regions.map(({ color, rings }) => ({ color, rings })) : undefined,
     };
@@ -112,7 +120,7 @@ function vectors(source: string): Pick<AssetData, "kind" | "width" | "height" | 
 }
 
 /** The processed part of an asset's record. `kind` overrides the guess. */
-export async function process(bytes: ArrayBuffer, ext: string, kind?: AssetData["kind"]): Promise<Pick<AssetData, "kind" | "width" | "height" | "strokes" | "regions">> {
+export async function process(bytes: ArrayBuffer, ext: string, kind?: AssetData["kind"]): Promise<Pick<AssetData, "kind" | "width" | "height" | "strokes" | "regions" | "inks">> {
   if (AUDIO.includes(ext)) return { kind: "audio", width: 0, height: 0 };
   if (!TYPES[ext]) throw new Error("Assets are SVG, PNG, JPEG or WebP pictures, or sound files");
   if (ext === "svg" && kind !== "photo") {

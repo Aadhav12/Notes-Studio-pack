@@ -1,5 +1,7 @@
 // The Guide tab. Update it in every phase: a test checks that every script function is mentioned.
-export interface Section { title: string; text?: string[]; list?: [string, string][]; code?: string }
+export interface Section { title: string; text?: string[]; list?: [string, string][]; code?: string;
+  /** An example of several files: each one's name and contents, the main script first. */
+  files?: [string, string][] }
 
 export const guide: Section[] = [
   {
@@ -66,6 +68,9 @@ export default scene("My first video", function* (s) {
       ["stagger(gap, a, b)", "Start each a little after the last."],
       ["loop(n, i => ...)", "Repeat."],
       ["wait(seconds)", "Pause."],
+      [".speed(n)", "After any animation: 2 plays it twice as fast, 0.5 half as fast. write().speed(2), all(a, b).speed(2)."],
+      ["speed(n, a, b)", "The same for several in a row, or for your own steps."],
+      ["{ speed: n }", "Given to scene() or video(), everything in it, waits included. Times given to beat() stay as they are."],
       ["beat(word)", "Wait until a word of the narration is spoken."],
     ],
   },
@@ -155,7 +160,7 @@ export default scene("SN2", function* (s) {
 
 export default scene("Narrated", function* (s) {
   yield* beat("mirror");
-  yield* s.add(title("Mirror molecules", { at: [160, 140] })).write();
+  yield* s.add(title("Mirror molecules", { at: [160, 140] })).write(1.5);
   yield* beat("hands");
   yield* s.add(text("Some molecules come in two hands.", { at: [160, 320] })).write();
 });`,
@@ -226,10 +231,110 @@ export default scene("Circuit", function* (s) {
 });`,
   },
   {
+    title: "Several scenes",
+    text: [
+      "video(name, [first, second]) plays scenes one after another. When a scene ends, what it drew fades away before the next begins. between sets how long that takes, and 0 cuts straight over. A scene made with keep: true leaves its drawing on screen for the next.",
+      "Beat times given to a scene are counted from that scene's start. The timeline names each scene; press a name to jump to it.",
+      "A scene can have its own file: press Files, type a name and press New scene. It is made in a scenes folder next to your script and imported for you, ready to go in the list.",
+    ],
+    code: `import { scene, video, title, text, wait } from "@notes/studio";
+
+const opening = scene("Opening", function* (s) {
+  yield* s.add(title("Cells", { at: [160, 140] })).write();
+  yield* wait(1);
+});
+
+const facts = scene("Facts", function* (s) {
+  yield* s.add(text("Every living thing is made of them.", { at: [160, 420], size: 56 })).write();
+  yield* wait(2);
+});
+
+export default video("Cells", [opening, facts]);`,
+  },
+  {
+    title: "Your own drawings",
+    text: [
+      "drawing() turns several objects into one picture you can place as often as you like. Return the objects in the order they are drawn. Coordinates are used exactly as written: [0, 0] is the drawing's top left, and at says where that point goes in a scene. Give it a size, { size: [600, 400] }, and the preview outlines that box while you work on the file; width then scales the box, so adding parts never changes how big the others come out.",
+      "Name colours by their job: primary (the pen colour), tint, text, quiet, rule or paper. The drawing then follows whatever paper and pen the video uses, and pen: gives one copy a colour of its own.",
+      "enter draws it, and part(name) picks out an object inside it to animate or highlight. Give that object a name when you make it.",
+      "To keep a drawing in its own file, press Files, type a name and press New drawing. It goes in a drawings folder next to your script, with the import line written for you. Open it from Files to see it on its own while you edit; Back returns to your script. A file can also export several drawings by name.",
+    ],
+    code: `import { scene, drawing, circle, text, highlight, wait } from "@notes/studio";
+
+const cell = drawing((options: { label?: string }) => [
+  circle([200, 200], 190, { color: "primary", fill: "tint" }),
+  circle([240, 180], 60, { color: "primary", fill: "paper", name: "nucleus" }),
+  text(options.label ?? "cell", { at: [150, 300], name: "label" }),
+], { size: [400, 400] });
+
+export default scene("Cells", function* (s) {
+  const plant = s.add(cell({ at: [200, 300], label: "plant cell" }));
+  yield* plant.enter(2);
+  const other = s.add(cell({ at: [1100, 300], width: 300, pen: "magenta" }));
+  yield* other.enter(1.5);
+  yield* s.add(highlight(plant.part("label"))).write();
+  yield* wait(1);
+});`,
+  },
+  {
+    title: "Labelling things",
+    text: [
+      "labelArrow draws a straight line from a label to the thing it names. at is where the label goes (its top left) and point is where the line ends, so moving one does not disturb the other. head: false leaves off the arrow head.",
+      "It works in a scene and inside a drawing, where both positions are the drawing's own.",
+    ],
+    code: `import { scene, drawing, circle, wait } from "@notes/studio";
+import { labelArrow } from "@notes/components";
+
+const cell = drawing(() => [
+  circle([550, 300], 190, { color: "primary", fill: "tint" }),
+  circle([590, 280], 60, { color: "primary", fill: "paper" }),
+  labelArrow({ text: "nucleus", at: [830, 60], point: [630, 240] }),
+  labelArrow({ text: "membrane", at: [30, 460], point: [400, 415] }),
+], { size: [1100, 600] });
+
+export default scene("Labels", function* (s) {
+  yield* s.add(cell({ at: [400, 240] })).enter(3);
+  yield* wait(1);
+});`,
+  },
+  {
+    title: "Keeping a drawing in Assets",
+    text: [
+      "Open a drawing's own file and press Add to Assets to keep it in the Assets tab with your pictures. Any script beside the same assets folder can then use it by name, with no import: asset(\"cell\", { at: [400, 240] }). at places the drawing's top left, its [0, 0], and width, scale, pen and the drawing's own settings work as before.",
+      "It keeps its colour roles, so it follows the paper and pen. The copy in Assets is taken when you press the button: after changing the file, press it again to update it.",
+    ],
+  },
+  {
+    title: "Using several files",
+    text: [
+      "A long video is easier to work on in pieces. Your main script stays where you saved it, and the other files go in folders beside it: scenes, drawings and components.",
+      "1. Save your main script first. 2. Press Files, type a name such as intro, and press New scene or New drawing. The file is made with a starter in it, and the line that imports it is written at the top of your script. 3. Use it: put a scene in the list given to video(), or call a drawing inside a scene.",
+      "To edit a file, press Files and Open beside its name. It previews on its own. Save it, then press Back to return to your main script, which picks up the change.",
+      "A file hands over what it exports. export default is imported under any name; a file can also export several things by name, imported in braces. From your main script the path starts ./scenes or ./drawings; from one of those files, a drawing is at ../drawings. A file made some other way is found too, if it is a .ts file in one of the three folders with a name of letters and digits.",
+    ],
+    files: [
+      ["lesson.ts (your main script)", `import { video } from "@notes/studio";
+import intro from "./scenes/intro";
+
+export default video("Lesson", [intro]);`],
+      ["scenes/intro.ts", `import { scene, wait } from "@notes/studio";
+import badge from "../drawings/badge";
+
+export default scene("Intro", function* (s) {
+  yield* s.add(badge({ at: [160, 160] })).enter();
+  yield* wait(1);
+});`],
+      ["drawings/badge.ts", `import { drawing, circle } from "@notes/studio";
+
+export default drawing(() => circle([100, 100], 90, { color: "primary", fill: "tint" }));`],
+    ],
+  },
+  {
     title: "Pictures and other assets",
     text: [
       "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. In the desktop app, save your script first: assets live in an assets folder beside it.",
       "A picture is sorted into line art, a flat illustration or a photo, and you can change that. Line art is drawn with the pen. A flat illustration has its outlines drawn and then its colours brushed in. A photo is uncovered by broad marker strokes from one corner to the other.",
+      "A picture's colours, other than a photo's, become shades of the video's pen, and nothing else: dark colours take the pen itself, lighter ones its middle shade or tint. Black, grey and white stay text, grey and paper. Change the pen or paper and the picture follows. In Clean up, click an area to give it another of these.",
       "Clean up lets you delete stray strokes, change their order, join them and recolour areas. Add to my scene writes the line for you.",
     ],
     code: `import { scene, asset, wait } from "@notes/studio";

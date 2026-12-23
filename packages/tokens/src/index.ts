@@ -1,4 +1,5 @@
 export * from "./generated.ts";
+export * from "./swatch.ts";
 import { colors, paperIds, penIds } from "./generated.ts";
 
 export type PaperId = (typeof paperIds)[number];

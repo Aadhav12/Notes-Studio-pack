@@ -1,5 +1,5 @@
 // The one renderer for preview and export. A WebGL or Skia backend can implement Renderer later.
-import { colors, roleColor, type PaperId, type PenId } from "@notes/tokens";
+import { colors, roleColor, swatchColor, swatchOf, type PaperId, type PenId } from "@notes/tokens";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { revealAt } from "./reveal.ts";
 import { BODY_SIZE, SCENE_HEIGHT, SCENE_WIDTH, type Movie, type NodeData } from "./model.ts";
@@ -108,8 +108,8 @@ export class CanvasRenderer implements Renderer {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     written(timedPath, progress).forEach((stroke, i) => {
-      const role = timedPath.path.colors?.[i];
-      ctx.strokeStyle = role ? roleColor(role, look.paper, look.pen) : color;
+      const role = timedPath.path.colors?.[i], own = node.inks?.[i];
+      ctx.strokeStyle = own ? swatchColor(swatchOf(own), look.paper, look.pen) : role ? roleColor(role, look.paper, look.pen) : color;
       trace(ctx, stroke);
       ctx.stroke();
     });
@@ -184,7 +184,7 @@ export class CanvasRenderer implements Renderer {
       ctx.save();
       ctx.beginPath();
       for (const ring of region.rings) polygon(ctx, ring);
-      ctx.fillStyle = region.color;
+      ctx.fillStyle = swatchColor(swatchOf(region.color), look.paper, look.pen);
       if (part < 1) {
         ctx.clip("evenodd");
         ctx.translate(box.x, box.y);
