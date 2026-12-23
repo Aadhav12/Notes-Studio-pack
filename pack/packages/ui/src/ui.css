@@ -1,0 +1,99 @@
+/* Body is 17px so the 0.85x cut stays above the 14px minimum. One pen: .078em of the body. */
+:root {
+  --body: 17px;
+  --pen: 1.33px;
+  --font-hand: "Adavic", "Trebuchet MS", sans-serif;
+  --font-caps: "Adavic Caps", "Adavic", "Arial Narrow", sans-serif;
+  --font-code: "Cascadia Code", Consolas, "Courier New", monospace;
+  --chrome-font: var(--font-hand);
+  --chrome-caps: var(--font-caps);
+}
+[data-plain="true"] { --chrome-font: "Segoe UI", system-ui, sans-serif; --chrome-caps: "Segoe UI", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+/* Scrollbars: a thin pencil line that darkens under the pointer. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule); border: 2px solid transparent; background-clip: content-box; border-radius: 8px 5px 7px 6px; }
+::-webkit-scrollbar-thumb:hover { background: var(--quiet); background-clip: content-box; }
+.nk-app { height: 100%; background: var(--paper); color: var(--text); font: 400 var(--body)/1.25 var(--chrome-font); font-synthesis: none; }
+.nk-app :is(button, input, select) { font: inherit; color: inherit; }
+.nk-small { font-size: max(14px, 0.85em); font-weight: 600; }
+.nk-quiet { color: var(--quiet); }
+.nk-caps { font-family: var(--chrome-caps); text-transform: uppercase; color: var(--ink); margin: 0; font-weight: 400; line-height: 1.1; }
+h1.nk-caps { font-size: 2.2em; font-weight: 200; }
+h2.nk-caps { font-size: 1.35em; font-weight: 400; }
+[data-plain="true"] .nk-caps { font-weight: 600; letter-spacing: 0.04em; }
+.nk-app :focus-visible { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+
+/* pen decoration */
+.nk-deco { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.nk-deco path { fill: none; stroke: var(--text); stroke-width: var(--pen); stroke-linecap: round; stroke-linejoin: round; }
+.nk-deco path.nk-ink { stroke: var(--ink); }
+.nk-deco path.nk-rule { stroke: var(--rule); }
+.nk-deco path.nk-tint { fill: var(--tint); stroke: none; }
+.nk-deco path.nk-paper { fill: var(--paper); stroke: none; }
+.nk-deco path.nk-dot { fill: var(--text); }
+.nk-draw path { stroke-dasharray: 1; animation: nk-draw 0.45s ease-out both; }
+@keyframes nk-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .nk-draw path { animation: none; stroke-dasharray: none; } }
+[data-reduce-motion="true"] .nk-draw path { animation: none; stroke-dasharray: none; }
+
+.nk-panel { position: relative; padding: 14px 16px; min-width: 0; min-height: 0; }
+.nk-divider { position: relative; flex: none; height: 10px; align-self: stretch; }
+.nk-divider-v { width: 10px; height: auto; }
+
+.nk-button { position: relative; isolation: isolate; background: none; border: 0; padding: 5px 12px 7px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.nk-button > .nk-deco { z-index: -1; }
+.nk-button:disabled { cursor: default; color: var(--quiet); }
+.nk-button[aria-pressed="false"] > .nk-deco { display: none; }
+
+.nk-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; position: relative; }
+.nk-check input, .nk-slider input { position: absolute; opacity: 0; margin: 0; cursor: pointer; }
+.nk-check input { inset: 0; width: 100%; height: 100%; }
+.nk-check .nk-mark { position: relative; width: 22px; height: 22px; flex: none; }
+.nk-toggle .nk-mark { width: 40px; }
+.nk-check input:focus-visible ~ .nk-mark { outline: 2.5px solid var(--ink); outline-offset: 4px; }
+
+.nk-slider { position: relative; height: 26px; min-width: 120px; }
+.nk-slider input { inset: 0; width: 100%; height: 100%; z-index: 1; }
+.nk-slider:focus-within { outline: 2.5px solid var(--ink); outline-offset: 3px; }
+
+.nk-field { display: grid; gap: 3px; }
+.nk-frame { position: relative; display: flex; }
+.nk-frame > :is(input, .nk-select-button) { flex: 1; background: transparent; border: 0; padding: 6px 10px; min-width: 0; }
+.nk-select { position: relative; }
+.nk-select-button { display: flex; align-items: center; justify-content: space-between; gap: 14px; cursor: pointer; text-align: left; white-space: nowrap; min-width: 110px; }
+
+.nk-tabs { display: flex; gap: 6px; }
+.nk-tabs .nk-button { font-family: var(--chrome-caps); text-transform: uppercase; font-size: 1.35em; font-weight: 400; }
+.nk-tabs .nk-button[aria-selected="false"] > .nk-deco { display: none; }
+
+.nk-menu-wrap, .nk-tip-wrap { position: relative; display: inline-block; }
+.nk-note-box { position: absolute; z-index: 30; background: var(--paper); transform: rotate(-0.5deg); padding: 8px; }
+.nk-menu { top: calc(100% + 6px); left: 0; min-width: 180px; display: grid; }
+.nk-menu .nk-button { justify-content: flex-start; }
+.nk-menu .nk-button > .nk-deco { display: none; }
+.nk-menu .nk-button:is(:hover, :focus-visible) > .nk-deco { display: block; }
+/* The swipe shows where you are, so no ring as well; the chosen option is in pen colour. */
+.nk-menu .nk-button:focus-visible { outline: none; }
+.nk-menu .nk-button[aria-selected="true"] { color: var(--ink); }
+.nk-options { z-index: 40; min-width: 100%; max-height: 320px; overflow: auto; }
+.nk-tip { bottom: calc(100% + 8px); left: 50%; translate: -50% 0; width: max-content; max-width: 260px; padding: 6px 10px; transform: rotate(0.6deg); }
+
+.nk-dialog { position: fixed; border: 0; padding: 22px 26px; background: transparent; color: var(--text); min-width: 340px; max-width: min(560px, 90vw); overflow: visible; transform: rotate(-0.4deg); }
+.nk-dialog > .nk-deco { z-index: -1; }
+.nk-dialog::backdrop { background: color-mix(in srgb, #000 45%, transparent); }
+.nk-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+
+.nk-table { position: relative; border-collapse: collapse; margin: 4px; }
+.nk-table :is(th, td) { padding: 7px 18px; text-align: left; font-weight: 400; }
+.nk-table th { color: var(--ink); }
+.nk-table-wrap { position: relative; display: inline-block; }
+
+.nk-asset { position: relative; display: grid; justify-items: center; gap: 4px; padding: 16px 10px 8px; width: 130px; background: none; border: 0; cursor: pointer; }
+.nk-asset-art { width: 100%; height: 76px; display: grid; place-items: center; color: var(--quiet); }
+
+.nk-icon { width: 1.15em; height: 1.15em; overflow: visible; flex: none; }
+.nk-icon path { fill: none; stroke: currentColor; stroke-width: 1.56; stroke-linecap: round; stroke-linejoin: round; }
+.nk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

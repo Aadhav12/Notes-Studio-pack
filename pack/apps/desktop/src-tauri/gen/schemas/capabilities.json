@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Main window: core features and native open/save dialogs","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-is-fullscreen","core:window:allow-set-fullscreen","dialog:allow-open","dialog:allow-save"]}}
