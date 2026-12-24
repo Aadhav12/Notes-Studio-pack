@@ -11,7 +11,7 @@ export class Builder {
   private next: BuildRequest | null = null;
   private timer = 0;
   private id = 0;
-  /** Components saved next to the script, by name. */
+  /** The drawings, scenes and components kept in the app. */
   modules: Record<string, string> = {};
 
   /** The asset library, for asset() in scripts. */

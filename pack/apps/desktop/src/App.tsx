@@ -19,8 +19,7 @@ export function App() {
   const [page, setPage] = useState<"editor" | "library" | "assets" | "guide" | "pen" | "controls">("editor");
   const editor = useRef<EditorPageHandle>(null);
   const [saved, setSaved] = useState<Record<string, string>>({});
-  const [script, setScript] = useState<string | null>(null);
-  const assets = useAssets(script);
+  const assets = useAssets();
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -44,7 +43,7 @@ export function App() {
       <Suspense fallback={<p className="nk-quiet">Opening the editor…</p>}>
         {/* The editor stays mounted so that its file, undo history and cursor survive a visit elsewhere. */}
         <div className="page" hidden={page !== "editor"}>
-          <EditorPage ref={editor} settings={settings} onSaved={setSaved} onFile={setScript} assets={assets} />
+          <EditorPage ref={editor} settings={settings} onSaved={setSaved} assets={assets} />
         </div>
         {page === "library" && <LibraryPage look={settings} saved={saved} onInsert={(item) => { setPage("editor"); editor.current?.insert(item); }} />}
         {page === "assets" && <AssetsPage look={settings} library={assets} onInsert={(item) => { setPage("editor"); editor.current?.insert(item); }} />}

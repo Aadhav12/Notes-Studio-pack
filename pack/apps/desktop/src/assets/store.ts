@@ -1,6 +1,6 @@
-// Where assets are kept: beside the script in the desktop app, in memory in a browser preview.
-import { invoke, isTauri } from "@tauri-apps/api/core";
+// Where assets are kept: with the app, so that every video can use them.
 import type { AssetData } from "@notes/engine";
+import { appStore } from "../appStore.ts";
 
 export type AssetFile = "data.json" | "thumb.png" | `original.${string}`;
 
@@ -11,35 +11,20 @@ export interface AssetStore {
   remove(id: string): Promise<void>;
 }
 
-const hex = (text: string) => Array.from(new TextEncoder().encode(text), (b) => b.toString(16).padStart(2, "0")).join("");
+const key = (id: string, file: AssetFile) => `assets/${id}/${file}`;
 
-function folder(script: string): AssetStore {
-  return {
-    async list() {
-      const found = await invoke<[string, string][]>("list_assets", { script });
-      return found.flatMap(([id, record]) => {
-        try {
-          return [{ ...(JSON.parse(record) as AssetData), id }];
-        } catch {
-          return []; // A record edited by hand into nonsense is left where it is.
-        }
-      });
-    },
-    read: (id, file) => invoke<ArrayBuffer>("read_asset", { script, id, file }),
-    write: (id, file, bytes) => invoke("write_asset", bytes, { headers: { script: hex(script), id: hex(id), file: hex(file) } }),
-    remove: (id) => invoke("delete_asset", { script, id }),
-  };
+async function read(id: string, file: AssetFile): Promise<ArrayBuffer> {
+  const bytes = await appStore.get<Uint8Array>(key(id, file));
+  if (!bytes) throw new Error(`The asset ${id} has no ${file}`);
+  return bytes.slice().buffer;
 }
 
-const memory = new Map<string, Uint8Array>();
-const inMemory: AssetStore = {
-  list: async () => [...memory].filter(([key]) => key.endsWith("/data.json")).map(([, bytes]) => JSON.parse(new TextDecoder().decode(bytes)) as AssetData),
-  read: async (id, file) => memory.get(`${id}/${file}`)!.slice().buffer,
-  write: async (id, file, bytes) => void memory.set(`${id}/${file}`, bytes),
-  remove: async (id) => {
-    for (const key of [...memory.keys()]) if (key.startsWith(`${id}/`)) memory.delete(key);
+export const assetStore: AssetStore = {
+  async list() {
+    const records = (await appStore.keys("assets/")).filter((k) => k.endsWith("/data.json"));
+    return Promise.all(records.map(async (k) => JSON.parse(new TextDecoder().decode(await appStore.get<Uint8Array>(k))) as AssetData));
   },
+  read,
+  write: (id, file, bytes) => appStore.put(key(id, file), bytes),
+  remove: (id) => appStore.removeUnder(`assets/${id}/`),
 };
-
-/** Null in the desktop app until the script has been saved somewhere. */
-export const storeFor = (script: string | null): AssetStore | null => (!isTauri() ? inMemory : script ? folder(script) : null);

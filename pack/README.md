@@ -14,8 +14,10 @@ npm run app
 ```
 
 `npm run dev` serves the interface alone in a browser at http://localhost:1420. In Chrome and Edge it can open
-and save a script and export the video; drawings, scenes, saved components and the narration file beside a
-script need the desktop app.
+and save a script and export the video.
+
+Assets, drawings, scenes, saved components and narration timings are kept with the app, not beside the script,
+so every video can use them. In the browser they are part of the site's data: clearing it deletes them.
 `npm run trace` rebuilds the stroke fonts in `assets/strokes`.
 `npm test` and `npm run typecheck` check the code. `npm run tokens` regenerates the colour and size tokens.
 
@@ -39,7 +41,7 @@ A script imports them from `@notes/components`. There are 33, each with `enter()
 - **Library tab**: every component drawing itself, with its code and settings. **Add to my scene** writes
   it into the script after the statement the cursor is in, in free space on the page.
 - **Save as component**: shift-click objects in the preview, then save them under a name. The file goes
-  in a `components` folder next to the script, which must be saved first. Text becomes a setting
+  in the app. Text becomes a setting
   (`text1`, `text2`, ...); loops, variables and animations made in the script are not kept. A shift-click
   picks a whole component, not one of its parts.
 
@@ -66,7 +68,7 @@ take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector p
 Imported colours (not photos) become shades of the video's pen, by lightness, with greys kept grey
 (`packages/tokens/src/swatch.ts`). Cleanup can choose another shade.
 
-The Assets tab imports SVG, PNG, JPEG, WebP and sound files into `assets/<id>/` beside the script.
+The Assets tab imports SVG, PNG, JPEG, WebP and sound files into the app.
 `asset("id")` draws line art with the pen, draws then brush-fills flat art, and uncovers photos with the
 diagonal reveal (`packages/engine/src/reveal.ts`).
 
@@ -83,8 +85,8 @@ atoms out (`packages/builders/src/chem.ts`). `lewis` takes SMILES, not a molecul
 ## Narration
 
 Press Narration in the Editor, choose a recording, then import word timings (SRT, VTT or JSON) or tap
-them by ear. `beat("word")` waits for that word. The path and timings are kept in
-`<script>.narration.json` beside the script; the recording itself is not copied.
+them by ear. `beat("word")` waits for that word. The timings are kept in the app,
+with the recording's path on the desktop (the recording is not copied) or a copy of the recording in a browser.
 
 **Time the words automatically** is disabled for now: the app has no speech recognition (Whisper).
 
@@ -104,12 +106,11 @@ formula) are replaced by the builders: hidden from the Library, still importable
 
 `video(name, scenes)` plays several `scene()`s as one video, clearing the page between them.
 `drawing()` makes a picture of several objects that is placed as one; colours named `primary`,
-`tint`, `text` and so on follow the paper and pen. Either can live in its own file, in a `scenes`
-or `drawings` folder next to the script (the **Files** button makes and opens them). Inside a
+`tint`, `text` and so on follow the paper and pen. Either can live in its own file, kept in the app
+(the **Files** button makes, opens and deletes them). Inside a
 drawing, coordinates are used as written: `[0, 0]` is its top left, the point `at` places. Give it
 `{ size: [width, height] }` and the preview outlines that box.
-**Add to Assets**, shown while a drawing's own file is open, keeps a copy that any script beside the
-same `assets` folder can place with `asset("name")`.
+**Add to Assets**, shown while a drawing's own file is open, keeps a copy that any script can place with `asset("name")`.
 
 ```ts
 import { video } from "@notes/studio";

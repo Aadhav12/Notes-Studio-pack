@@ -235,7 +235,7 @@ export default scene("Circuit", function* (s) {
     text: [
       "video(name, [first, second]) plays scenes one after another. When a scene ends, what it drew fades away before the next begins. between sets how long that takes, and 0 cuts straight over. A scene made with keep: true leaves its drawing on screen for the next.",
       "Beat times given to a scene are counted from that scene's start. The timeline names each scene; press a name to jump to it.",
-      "A scene can have its own file: press Files, type a name and press New scene. It is made in a scenes folder next to your script and imported for you, ready to go in the list.",
+      "A scene can have its own file: press Files, type a name and press New scene. It is made in the app and imported for you, ready to go in the list.",
     ],
     code: `import { scene, video, title, text, wait } from "@notes/studio";
 
@@ -257,7 +257,7 @@ export default video("Cells", [opening, facts]);`,
       "drawing() turns several objects into one picture you can place as often as you like. Return the objects in the order they are drawn. Coordinates are used exactly as written: [0, 0] is the drawing's top left, and at says where that point goes in a scene. Give it a size, { size: [600, 400] }, and the preview outlines that box while you work on the file; width then scales the box, so adding parts never changes how big the others come out.",
       "Name colours by their job: primary (the pen colour), tint, text, quiet, rule or paper. The drawing then follows whatever paper and pen the video uses, and pen: gives one copy a colour of its own.",
       "enter draws it, and part(name) picks out an object inside it to animate or highlight. Give that object a name when you make it.",
-      "To keep a drawing in its own file, press Files, type a name and press New drawing. It goes in a drawings folder next to your script, with the import line written for you. Open it from Files to see it on its own while you edit; Back returns to your script. A file can also export several drawings by name.",
+      "To keep a drawing in its own file, press Files, type a name and press New drawing. It is kept in the app, with the import line written for you. Open it from Files to see it on its own while you edit; Back returns to your script. A file can also export several drawings by name.",
     ],
     code: `import { scene, drawing, circle, text, highlight, wait } from "@notes/studio";
 
@@ -300,17 +300,17 @@ export default scene("Labels", function* (s) {
   {
     title: "Keeping a drawing in Assets",
     text: [
-      "Open a drawing's own file and press Add to Assets to keep it in the Assets tab with your pictures. Any script beside the same assets folder can then use it by name, with no import: asset(\"cell\", { at: [400, 240] }). at places the drawing's top left, its [0, 0], and width, scale, pen and the drawing's own settings work as before.",
+      "Open a drawing's own file and press Add to Assets to keep it in the Assets tab with your pictures. Any script can then use it by name, with no import: asset(\"cell\", { at: [400, 240] }). at places the drawing's top left, its [0, 0], and width, scale, pen and the drawing's own settings work as before.",
       "It keeps its colour roles, so it follows the paper and pen. The copy in Assets is taken when you press the button: after changing the file, press it again to update it.",
     ],
   },
   {
     title: "Using several files",
     text: [
-      "A long video is easier to work on in pieces. Your main script stays where you saved it, and the other files go in folders beside it: scenes, drawings and components.",
-      "1. Save your main script first. 2. Press Files, type a name such as intro, and press New scene or New drawing. The file is made with a starter in it, and the line that imports it is written at the top of your script. 3. Use it: put a scene in the list given to video(), or call a drawing inside a scene.",
+      "A long video is easier to work on in pieces. Your main script is saved where you choose; the other files, scenes, drawings and components, are kept in the app and shared by every video.",
+      "1. Press Files, type a name such as intro, and press New scene or New drawing. The file is made with a starter in it, and the line that imports it is written at the top of your script. 2. Use it: put a scene in the list given to video(), or call a drawing inside a scene.",
       "To edit a file, press Files and Open beside its name. It previews on its own. Save it, then press Back to return to your main script, which picks up the change.",
-      "A file hands over what it exports. export default is imported under any name; a file can also export several things by name, imported in braces. From your main script the path starts ./scenes or ./drawings; from one of those files, a drawing is at ../drawings. A file made some other way is found too, if it is a .ts file in one of the three folders with a name of letters and digits.",
+      "A file hands over what it exports. export default is imported under any name; a file can also export several things by name, imported in braces. From your main script the path starts ./scenes or ./drawings; from one of those files, a drawing is at ../drawings. Each name can be used once, and Delete in Files removes a file for good.",
     ],
     files: [
       ["lesson.ts (your main script)", `import { video } from "@notes/studio";
@@ -332,7 +332,7 @@ export default drawing(() => circle([100, 100], 90, { color: "primary", fill: "t
   {
     title: "Pictures and other assets",
     text: [
-      "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. In the desktop app, save your script first: assets live in an assets folder beside it.",
+      "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. Assets are kept in the app, so every video can use them.",
       "A picture is sorted into line art, a flat illustration or a photo, and you can change that. Line art is drawn with the pen. A flat illustration has its outlines drawn and then its colours brushed in. A photo is uncovered by broad marker strokes from one corner to the other.",
       "A picture's colours, other than a photo's, become shades of the video's pen, and nothing else: dark colours take the pen itself, lighter ones its middle shade or tint. Black, grey and white stay text, grey and paper. Change the pen or paper and the picture follows. In Clean up, click an area to give it another of these.",
       "Clean up lets you delete stray strokes, change their order, join them and recolour areas. Add to my scene writes the line for you.",
@@ -352,7 +352,7 @@ export default scene("Picture", function* (s) {
     title: "Components",
     text: [
       "The Library tab shows all of them drawing, with their code and settings. Add to my scene writes one in after the statement your cursor is in.",
-      "To make your own: save your script, shift-click objects in the preview, then press Save as component. It goes in a components folder next to the script, and appears in the Library. Its text stays changeable; animations from the script are not kept.",
+      "To make your own: shift-click objects in the preview, then press Save as component. It is kept in the app, and appears in the Library. Its text stays changeable; animations from the script are not kept.",
     ],
   },
   {

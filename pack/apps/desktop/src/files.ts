@@ -2,7 +2,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
-/** The desktop app, which can reach whole folders. */
+/** The desktop app, which reads and writes by path. */
 export const canUseFiles = isTauri();
 /** Whether single files can be opened and saved: also in Chrome and Edge. */
 export const canSave = canUseFiles || "showSaveFilePicker" in globalThis;
@@ -69,21 +69,4 @@ export async function saveScript(source: string, path: string | null, suggested 
   const target = path ?? (await save({ filters, defaultPath: suggested }));
   if (target) await invoke("write_script", { path: target, contents: source });
   return target;
-}
-
-export type Folder = "components" | "drawings" | "scenes";
-
-export const readScript = (path: string) => invoke<string>("read_script", { path });
-
-/** The files in the folders next to a script, keyed "folder/name". */
-export async function readParts(script: string): Promise<Record<string, string>> {
-  return Object.fromEntries(await invoke<[string, string][]>("read_parts", { script }));
-}
-
-export const writePart = (script: string, folder: Folder, name: string, source: string) =>
-  invoke<void>("write_part", { script, folder, name, source });
-
-export async function openPart(script: string, part: string): Promise<{ path: string; source: string }> {
-  const path = await invoke<string>("part_path", { script, part });
-  return { path, source: await invoke<string>("read_script", { path }) };
 }
