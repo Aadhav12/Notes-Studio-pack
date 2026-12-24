@@ -25,8 +25,8 @@ export function NarrationDialog({ open, narration, onClose }: { open: boolean; n
     }
   };
   const choose = () => (canUseFiles ? void attempt(async () => {
-    const sound = await chooseAudio();
-    if (sound) await narration.load(sound.source);
+    const path = await chooseAudio();
+    if (path) await narration.load(path);
   }) : soundInput.current!.click());
 
   const stop = (marks: number[]) => {

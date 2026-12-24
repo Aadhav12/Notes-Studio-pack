@@ -5,8 +5,7 @@ import { componentSource, lineForNode, momentForLine, sceneBounds, stateAt, topN
 import type { FontLibrary } from "@notes/strokefont";
 import { Button, Checkbox, Dialog, Divider, Icon, TextField, Tooltip } from "@notes/ui";
 import { loadFonts } from "../fonts.ts";
-import { canSave, canUseFiles, openScript, saveScript } from "../files.ts";
-import { PART, readPart, readParts, removePart, savePart, writePart, type Folder } from "../parts.ts";
+import { canUseFiles, openPart, openScript, readParts, readScript, saveScript, writePart, type Folder } from "../files.ts";
 import { freeSpot, insertComponent, type Insertion } from "../library/insert.ts";
 import { Builder, type BuildResult } from "../worker/builder.ts";
 import { Preview, type Aids } from "../preview/Preview.tsx";
@@ -51,18 +50,20 @@ export default scene(${JSON.stringify(name)}, function* (s) {
 `,
 };
 type Edge = "start" | "end";
-/** Which file the draft belongs to, and what that file last held. `from` is the script a drawing or scene was opened from, as it was left. */
-interface OpenFile { path: string | null; saved: string; from?: { path: string | null; saved: string; text: string } }
+/** Which file the draft belongs to, and what that file last held. `from` is the script a project file was opened from. */
+interface OpenFile { path: string | null; saved: string; from?: string }
 /** Something that replaces the draft, held back while the user is asked about unsaved changes. */
 type Leaving = { kind: "open" } | { kind: "new" } | { kind: "part"; part: string } | { kind: "back" };
 
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
-const isPart = (path: string | null) => !!path?.startsWith(PART);
+const inFolder = (path: string) => /[\\/](components|drawings|scenes)[\\/][^\\/]+$/.test(path);
+/** A video is called by its folder; the files inside it by their own names. */
+const title = (path: string) => (fileName(path) === "main.ts" ? path.split(/[\\/]/).at(-2)! : fileName(path));
 
 function lastFile(): OpenFile {
   try {
     const file = JSON.parse(localStorage.getItem(FILE)!) as OpenFile;
-    if (typeof file.saved === "string") return typeof file.from === "string" ? { ...file, from: undefined } : file;
+    if (typeof file.saved === "string") return file;
   } catch {
     // Nothing remembered yet.
   }
@@ -74,7 +75,7 @@ export interface EditorPageHandle {
   insert(item: Insertion): void;
 }
 
-export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onSaved(saved: Record<string, string>): void; assets: AssetLibrary }>(function EditorPage({ settings, onSaved, assets }, ref) {
+export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onSaved(saved: Record<string, string>): void; onFile(path: string | null): void; assets: AssetLibrary }>(function EditorPage({ settings, onSaved, onFile, assets }, ref) {
   const editor = useRef<EditorHandle>(null);
   const builder = useRef<Builder>(null);
   const source = useRef(localStorage.getItem(DRAFT) ?? sample);
@@ -94,8 +95,6 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const [dirty, setDirty] = useState(() => source.current !== file.saved);
   /** What to do once the user agrees to leave unsaved changes. */
   const [leaving, setLeaving] = useState<Leaving | null>(null);
-  /** The file that pressing Delete once more removes. */
-  const [deleting, setDeleting] = useState("");
   /** The files dialog: the name being typed for a new one. */
   const [files, setFiles] = useState<{ name: string; problem: string } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -110,16 +109,17 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const narration = useNarration(useCallback((e: unknown) => setError({ line: null, message: e instanceof Error ? e.message : String(e) }), []));
   const { recording, open: openNarration } = narration;
 
-  /** Reads the app's drawings, scenes and components and builds again with them, for the script at `path`. */
+  /** Reads the files next to a script and builds again with them. */
   const useParts = useCallback(async (path: string | null) => {
-    const found = await readParts();
+    const found = path && canUseFiles ? await readParts(path) : {};
     builder.current!.modules = found;
+    onFile(path);
     setParts(found);
     // The library offers the components among them.
     onSaved(Object.fromEntries(Object.entries(found).flatMap(([key, source]) => (key.startsWith("components/") ? [[key.slice("components/".length), source]] : []))));
     builder.current!.build(source.current);
     await openNarration(path);
-  }, [onSaved, openNarration]);
+  }, [onSaved, onFile, openNarration]);
 
 
   const remember = (next: OpenFile) => {
@@ -232,8 +232,6 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     setSelected([]);
     await useParts(next.path);
   };
-  /** The script to come back to from a drawing or scene. */
-  const origin = () => (isPart(file.path) ? file.from : { path: file.path, saved: file.saved, text: source.current });
   const go = async (to: Leaving) => {
     setLeaving(null);
     setFiles(null);
@@ -246,35 +244,29 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
         const opened = await openScript();
         if (opened) await show({ path: opened.path, saved: opened.source });
       } else if (to.kind === "back") {
-        const back = file.from!;
-        await show({ path: back.path, saved: back.saved });
-        // Changes that were never saved come back with it.
-        editor.current!.setSource(back.text);
-        setDirty(back.text !== back.saved);
+        await show({ path: file.from!, saved: await readScript(file.from!) });
       } else {
-        await show({ path: PART + to.part, saved: await readPart(to.part), from: origin() });
+        const opened = await openPart(file.path!, to.part);
+        const from = file.from ?? (inFolder(file.path!) ? undefined : file.path!);
+        await show({ path: opened.path, saved: opened.source, from });
       }
     } catch (e) {
       fail(e);
     }
   };
   const request = (to: Leaving) => {
-    // The script behind a drawing or scene is kept when moving between those, and lost by New or Open.
-    const left = (to.kind === "new" || to.kind === "open") && !!file.from && file.from.text !== file.from.saved;
-    // Going from a script to a drawing or scene keeps the script for Back.
-    const kept = to.kind === "part" && !isPart(file.path);
-    if (kept || (!dirty && !left)) return void go(to);
+    if (!dirty) return void go(to);
     setFiles(null);
     setLeaving(to);
   };
   const save = async (as = false) => {
     try {
       const contents = source.current;
-      let path = file.path;
-      if (isPart(path) && !as) await savePart(path!.slice(PART.length), contents);
-      else path = await saveScript(contents, as || isPart(path) ? null : path);
+      // Save as makes a copy of the whole video. A drawing or scene inside one is only ever saved in place.
+      const copy = as && !(file.path && inFolder(file.path));
+      const path = await saveScript(contents, copy ? null : file.path, copy ? file.path : null);
       if (!path) return;
-      remember({ path, saved: contents, from: as ? undefined : file.from });
+      remember({ path, saved: contents, from: copy ? undefined : file.from });
       setDirty(source.current !== contents);
       await useParts(path);
     } catch (e) {
@@ -292,27 +284,17 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     const problem = nameProblem(name, [...Object.keys(studio), ...partNames]);
     if (problem) return setFiles({ name, problem });
     try {
-      await writePart(folder, name, starters[folder](name));
+      await writePart(file.path!, folder, name, starters[folder](name));
       await useParts(file.path);
       setFiles(null);
       // The script gets the import line, after the others, ready to use.
       const lines = source.current.split("\n");
       const after = lines.reduce((last, l, i) => (l.startsWith("import ") ? i + 1 : last), 0);
-      lines.splice(after, 0, `import ${name} from "${isPart(file.path) ? ".." : "."}/${folder}/${name}";`);
+      lines.splice(after, 0, `import ${name} from "${inFolder(file.path!) ? ".." : "."}/${folder}/${name}";`);
       editor.current!.replace(lines.join("\n"), after + 1);
-      setSpeed(`Made ${folder}/${name} and imported it. Open it from Files to edit it.`);
+      setSpeed(`Made ${folder}/${name}.ts and imported it. Open it from Files to edit it.`);
     } catch (e) {
       setFiles({ name, problem: e instanceof Error ? e.message : String(e) });
-    }
-  };
-  const deletePart = async (part: string) => {
-    if (deleting !== part) return setDeleting(part);
-    try {
-      await removePart(part);
-      setDeleting("");
-      await useParts(file.path);
-    } catch (e) {
-      fail(e);
     }
   };
   const insert = (item: Insertion) => {
@@ -351,7 +333,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
     const problem = nameProblem(name, [...Object.keys(studio), ...Object.keys(components), ...partNames]);
     if (problem) return setNaming({ name, problem });
     try {
-      await writePart("components", name, componentSource(name, movie!, stateAt(movie!, time), picked));
+      await writePart(file.path!, "components", name, componentSource(name, movie!, stateAt(movie!, time), picked));
       setNaming(null);
       setSelected([]);
       setSpeed(`Saved ${name}. It is in the Library tab.`);
@@ -366,7 +348,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const keys = useRef({ save, requestOpen, requestNew });
   keys.current = { save, requestOpen, requestNew };
   useEffect(() => {
-    if (!canSave) return;
+    if (!canUseFiles) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
@@ -381,29 +363,30 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   }, []);
 
   const aid = (key: keyof Aids, label: string) => <Checkbox label={label} checked={aids[key]} onChange={(on) => setAids((a) => ({ ...a, [key]: on }))} />;
-  const name = file.path ? fileName(file.path) : "Unsaved scene";
+  const name = file.path ? title(file.path) : "Unsaved video";
 
   return (
     <main className="editor-page">
       <div className="editor-column">
         <div className="toolbar">
           <Button onClick={requestNew}>New</Button>
-          <Button onClick={requestOpen} disabled={!canSave}><Icon name="open" />Open</Button>
-          <Button onClick={() => void save()} disabled={!canSave && !isPart(file.path)}><Icon name="save" />Save</Button>
-          <Button onClick={() => { setDeleting(""); setFiles({ name: "", problem: "" }); }}>Files</Button>
-          {file.from && <Button onClick={() => request({ kind: "back" })}>Back to {file.from.path ? fileName(file.from.path) : "your scene"}</Button>}
+          <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
+          <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
+          <Button onClick={() => setFiles({ name: "", problem: "" })} disabled={!canUseFiles}>Files</Button>
+          {file.from && <Button onClick={() => request({ kind: "back" })}>Back to {title(file.from)}</Button>}
           {movie?.drawing && <Button onClick={() => void addToAssets()} disabled={!fonts || !!error}>Add to Assets</Button>}
-          <Button onClick={() => setExporting(true)} disabled={!canSave || !!error || !movie?.duration}>Export</Button>
+          <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
           <Button onClick={() => { setPlaying(false); setNarrating(true); }}>Narration</Button>
           {recording?.url && <Button onClick={() => (playing ? setPlaying(false) : play())}>{playing ? "Stop" : "Play"}</Button>}
           {picked.length > 0 && (
-            <Button onClick={() => setNaming({ name: "", problem: "" })}>
+            <Button onClick={() => setNaming({ name: "", problem: "" })} disabled={!canUseFiles || !file.path}>
               Save {picked.length} as component
             </Button>
           )}
+          {picked.length > 0 && !file.path && <span className="nk-small nk-quiet">save the script first</span>}
           <span className="nk-small">{name}{dirty ? " (changed)" : ""}</span>
           {!canUseFiles && (
-            <Tooltip text={canSave ? "Open, Save and Export work here. Files, components and assets are kept in this browser." : "Open, Save and Export need Chrome or Edge. Here your draft is kept in the browser."}>
+            <Tooltip text="Opening and saving work in the desktop app. Here your draft is kept in the browser.">
               <span className="nk-small nk-quiet" tabIndex={0}>browser preview</span>
             </Tooltip>
           )}
@@ -435,29 +418,31 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
 
       <Dialog open={!!naming} onClose={() => setNaming(null)} title="Save as component" actions={<><Button onClick={() => setNaming(null)}>Cancel</Button><Button variant="primary" onClick={() => void saveComponent()}>Save</Button></>}>
         <TextField label="Name" value={naming?.name ?? ""} onChange={(name) => setNaming({ name, problem: "" })} />
-        <p className="nk-small">{naming?.problem || "It is kept in the app. Text becomes a setting; animations from the script are not kept."}</p>
+        <p className="nk-small">{naming?.problem || "It goes in the components folder of this video. Text becomes a setting; animations from the script are not kept."}</p>
       </Dialog>
       <Dialog open={!!files} onClose={() => setFiles(null)} title="Drawings and scenes" actions={<Button onClick={() => setFiles(null)}>Close</Button>}>
-        <ul className="files-list">
-          {Object.keys(parts).map((part) => (
-            <li key={part}>
-              <span>{part}</span>
-              <Button onClick={() => request({ kind: "part", part })}>Open</Button>
-              {file.path !== PART + part && <Button onClick={() => void deletePart(part)}>{deleting === part ? "Delete for good" : "Delete"}</Button>}
-            </li>
-          ))}
-          {!Object.keys(parts).length && <li className="nk-quiet">No files yet.</li>}
-        </ul>
-        <TextField label="Name of a new file" value={files?.name ?? ""} onChange={(name) => setFiles({ name, problem: "" })} />
-        <div className="files-new">
-          <Button onClick={() => void createPart("drawings")}>New drawing</Button>
-          <Button onClick={() => void createPart("scenes")}>New scene</Button>
-        </div>
-        <p className="nk-small">{files?.problem || "A new file is kept in the app and imported at the top of your script."}</p>
+        {!file.path ? (
+          <p>Save the video first. Its drawings and scenes are kept in folders inside it.</p>
+        ) : (
+          <>
+            <ul className="files-list">
+              {Object.keys(parts).map((part) => (
+                <li key={part}><span>{part}</span><Button onClick={() => request({ kind: "part", part })}>Open</Button></li>
+              ))}
+              {!Object.keys(parts).length && <li className="nk-quiet">No files yet.</li>}
+            </ul>
+            <TextField label="Name of a new file" value={files?.name ?? ""} onChange={(name) => setFiles({ name, problem: "" })} />
+            <div className="files-new">
+              <Button onClick={() => void createPart("drawings")}>New drawing</Button>
+              <Button onClick={() => void createPart("scenes")}>New scene</Button>
+            </div>
+            <p className="nk-small">{files?.problem || "A new file is made inside this video and imported at the top of your script."}</p>
+          </>
+        )}
       </Dialog>
       {recording?.url && <audio ref={audio} src={recording.url} onEnded={() => setPlaying(false)} />}
       <NarrationDialog open={narrating} narration={narration} onClose={() => setNarrating(false)} />
-      <ExportDialog narration={recording && (recording.path ?? recording.url) ? { name: recording.name, source: (recording.path ?? recording.url)! } : null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
+      <ExportDialog narration={recording?.path ?? null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={!!leaving} onClose={() => setLeaving(null)} title="Leave this script?" actions={<><Button onClick={() => setLeaving(null)}>Stay</Button><Button variant="primary" onClick={() => void go(leaving!)}>{leaving?.kind === "new" ? "Start new" : "Open another"}</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>

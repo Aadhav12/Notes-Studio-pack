@@ -13,7 +13,7 @@ export interface Asset {
 
 const text = (data: AssetData) => new TextEncoder().encode(JSON.stringify(data));
 
-export function useAssets() {
+export function useAssets(script: string | null) {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [images, setImages] = useState<ReadonlyMap<string, ImageBitmap>>(new Map());
   const [problem, setProblem] = useState("");
@@ -46,6 +46,8 @@ export function useAssets() {
 
   return {
     assets, data, images, problem,
+    /** The open video's script, whose own files a drawing may import. */
+    script,
 
     /** Imports a file and returns its new id. */
     async add(file: File): Promise<string> {
