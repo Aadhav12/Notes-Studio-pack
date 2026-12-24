@@ -1,7 +1,7 @@
 // Choosing the recording and timing its words: from a subtitle file, or by tapping along.
+// Timing them automatically is disabled for now.
 import { useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { parseTranscript, snapToSound, tapped } from "@notes/engine";
+import { parseTranscript, tapped } from "@notes/engine";
 import { Button, Dialog } from "@notes/ui";
 import { canUseFiles, chooseAudio } from "../files.ts";
 import type { useNarration } from "./useNarration.ts";
@@ -11,7 +11,6 @@ export function NarrationDialog({ open, narration, onClose }: { open: boolean; n
   const [text, setText] = useState("");
   const [taps, setTaps] = useState<number[] | null>(null);
   const [problem, setProblem] = useState("");
-  const [listening, setListening] = useState(false);
   const audio = useRef<HTMLAudioElement>(null);
   const soundInput = useRef<HTMLInputElement>(null);
   const timingInput = useRef<HTMLInputElement>(null);
@@ -29,16 +28,6 @@ export function NarrationDialog({ open, narration, onClose }: { open: boolean; n
     const path = await chooseAudio();
     if (path) await narration.load(path);
   }) : soundInput.current!.click());
-
-  const listen = () => void attempt(async () => {
-    setListening(true);
-    try {
-      const heard = parseTranscript(await invoke<string>("transcribe", { audio: recording!.path }));
-      narration.setWords(recording!.peaks.length ? snapToSound(heard, recording!.peaks, recording!.duration) : heard);
-    } finally {
-      setListening(false);
-    }
-  });
 
   const stop = (marks: number[]) => {
     audio.current?.pause();
@@ -67,9 +56,7 @@ export function NarrationDialog({ open, narration, onClose }: { open: boolean; n
         </div>
         {recording && !taps && (
           <>
-            {recording.path && (
-              <Button variant="primary" onClick={listen} disabled={listening}>{listening ? "Listening…" : "Time the words automatically"}</Button>
-            )}
+            <Button disabled>Time the words automatically (disabled)</Button>
             <Button onClick={() => timingInput.current!.click()}>Import timings (SRT, VTT or JSON)…</Button>
             <label className="narration-text">
               <span className="nk-small">Or type what is said, then tap the words as you hear them</span>

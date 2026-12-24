@@ -81,13 +81,9 @@ Press Narration in the Editor, choose a recording, then import word timings (SRT
 them by ear. `beat("word")` waits for that word. The path and timings are kept in
 `<script>.narration.json` beside the script; the recording itself is not copied.
 
-**Time the words automatically** uses whisper.cpp on this computer. It needs two files, kept out of
-the repository in `vendor/whisper/` (or a folder named by `NOTES_WHISPER`):
+**Time the words automatically** is disabled for now: the app has no speech recognition (Whisper).
 
-- `bin/Release/`: unzipped from `whisper-bin-x64.zip` in the `ggml-org/whisper.cpp` releases
-- `ggml-base.bin`: from `ggerganov/whisper.cpp` on Hugging Face
-
-To build an installer that includes them, run `npx tauri build --no-bundle` from `apps/desktop`, then NSIS's
+To build an installer, run `npx tauri build --no-bundle` from `apps/desktop`, then NSIS's
 `makensis tools/installer.nsi`. The setup file lands in `apps/desktop/src-tauri/target/release/`.
 
 ## Diagrams

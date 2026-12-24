@@ -56,7 +56,7 @@ tools/                 scripts (font builder, token generator)
 | Box-and-arrow layout | ELK (elkjs) |
 | Maps | Natural Earth data with d3-geo projections |
 | Image import | OpenCV (Rust bindings or WASM) for edges and regions; a segmentation model through ONNX Runtime |
-| Narration timestamps | Whisper, run locally |
+| Narration timestamps | Whisper, run locally (disabled for now) |
 | Encoding | ffmpeg, bundled as a Tauri sidecar |
 
 Anything else: ask first. Wrap each library behind a small interface of ours, so it can be swapped without touching scripts.
@@ -164,7 +164,7 @@ Later (design for them now, build after Phase 6): timelines with lanes, box-and-
 - **Layout aids on the preview**: grid, safe margins, centre lines, an outline and name for each node with coordinates on hover, a faint ghost of where moving objects end up, and click-on-object to jump to the line that created it.
 - **Timeline strip**: a ruled strip where each animation is a highlighter bar under its line; the current moment is a red pen mark; clicking a bar jumps to its line.
 - **Inspector**: the selected node's properties as a handwritten definition list. Edits write back to the code where the value is a literal.
-- **Narration**: drop in an audio file; Whisper produces word timestamps; `beat("word")` waits for that word. Show the waveform and words in the timeline strip.
+- **Narration**: drop in an audio file; Whisper produces word timestamps (disabled for now: import or tap them); `beat("word")` waits for that word. Show the waveform and words in the timeline strip.
 - **Export**: frames rendered at full resolution in a hidden canvas, sent to Rust, piped into ffmpeg with the audio. Default 1920 × 1080, 30 fps, H.264. Show progress and allow cancelling.
 
 ---

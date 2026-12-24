@@ -152,8 +152,8 @@ export default scene("SN2", function* (s) {
   {
     title: "Narration",
     text: [
-      "Press Narration in the Editor and choose a recording. Then give it word timings. Time the words automatically listens to it with Whisper, on your computer, and takes a few seconds for each minute. You can instead import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
-      "Automatic timing can mishear names and numbers, so point at a word in the strip to check it. beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
+      "Press Narration in the Editor and choose a recording. Then give it word timings. Timing the words automatically is disabled for now. Import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
+      "Point at a word in the strip to check its timing. beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
       "The strip at the bottom shows the sound and its words. Press Play to hear it against the picture, or click a word to jump to it. The video lasts at least as long as the recording, and Export uses the recording as its sound.",
     ],
     code: `import { scene, title, text, beat } from "@notes/studio";
