@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frameCount, frameTime } from "../src/export/timing.ts";
+import { fitSound, frameCount, frameTime } from "../src/export/timing.ts";
 
 describe("export timing", () => {
   it("makes one frame for each tick of the video", () => {
@@ -12,5 +12,12 @@ describe("export timing", () => {
     expect(frameTime(0, 60, 2, 30)).toBe(0);
     expect(frameTime(30, 60, 2, 30)).toBe(1);
     expect(frameTime(59, 60, 2, 30)).toBe(2);
+  });
+});
+
+describe("export sound", () => {
+  it("pads short audio with silence and cuts long audio", () => {
+    expect([...fitSound(new Float32Array([1, 0.5]), 4)]).toEqual([1, 0.5, 0, 0]);
+    expect([...fitSound(new Float32Array([1, 0.5, 0.25]), 2)]).toEqual([1, 0.5]);
   });
 });

@@ -13,7 +13,9 @@ npm install
 npm run app
 ```
 
-`npm run dev` serves the interface alone in a browser at http://localhost:1420 (no file open or save).
+`npm run dev` serves the interface alone in a browser at http://localhost:1420. In Chrome and Edge it can open
+and save a script and export the video; drawings, scenes, saved components and the narration file beside a
+script need the desktop app.
 `npm run trace` rebuilds the stroke fonts in `assets/strokes`.
 `npm test` and `npm run typecheck` check the code. `npm run tokens` regenerates the colour and size tokens.
 
@@ -24,6 +26,9 @@ audio file (padded with silence, or cut, to the length of the picture). It uses 
 copies into the app from your computer the first time you run or build it; set `FFMPEG` to choose another.
 
 H.264 stores colour at half resolution, so the edges of thin coloured lines are slightly softer than in the preview.
+In the browser the video is encoded by the browser itself, with AAC sound where the computer can make it and
+Opus where it cannot.
+
 A GPL build of ffmpeg brings the GPL's terms with it if you share the app.
 
 ## Components

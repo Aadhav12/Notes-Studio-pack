@@ -5,7 +5,7 @@ import { componentSource, lineForNode, momentForLine, sceneBounds, stateAt, topN
 import type { FontLibrary } from "@notes/strokefont";
 import { Button, Checkbox, Dialog, Divider, Icon, TextField, Tooltip } from "@notes/ui";
 import { loadFonts } from "../fonts.ts";
-import { canUseFiles, openPart, openScript, readParts, readScript, saveScript, writePart, type Folder } from "../files.ts";
+import { canSave, canUseFiles, openPart, openScript, readParts, readScript, saveScript, writePart, type Folder } from "../files.ts";
 import { freeSpot, insertComponent, type Insertion } from "../library/insert.ts";
 import { Builder, type BuildResult } from "../worker/builder.ts";
 import { Preview, type Aids } from "../preview/Preview.tsx";
@@ -344,7 +344,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const keys = useRef({ save, requestOpen, requestNew });
   keys.current = { save, requestOpen, requestNew };
   useEffect(() => {
-    if (!canUseFiles) return;
+    if (!canSave) return;
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
@@ -366,13 +366,13 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
       <div className="editor-column">
         <div className="toolbar">
           <Button onClick={requestNew}>New</Button>
-          <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
-          <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
+          <Button onClick={requestOpen} disabled={!canSave}><Icon name="open" />Open</Button>
+          <Button onClick={() => void save()} disabled={!canSave}><Icon name="save" />Save</Button>
           <Button onClick={() => setFiles({ name: "", problem: "" })} disabled={!canUseFiles}>Files</Button>
           {file.from && <Button onClick={() => request({ kind: "back" })}>Back to {fileName(file.from)}</Button>}
           {movie?.drawing && <Button onClick={() => void addToAssets()} disabled={!assets.ready || !fonts || !!error}>Add to Assets</Button>}
           {movie?.drawing && !assets.ready && <span className="nk-small nk-quiet">save the file first</span>}
-          <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
+          <Button onClick={() => setExporting(true)} disabled={!canSave || !!error || !movie?.duration}>Export</Button>
           <Button onClick={() => { setPlaying(false); setNarrating(true); }}>Narration</Button>
           {recording?.url && <Button onClick={() => (playing ? setPlaying(false) : play())}>{playing ? "Stop" : "Play"}</Button>}
           {picked.length > 0 && (
@@ -383,7 +383,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
           {picked.length > 0 && !file.path && <span className="nk-small nk-quiet">save the script first</span>}
           <span className="nk-small">{name}{dirty ? " (changed)" : ""}</span>
           {!canUseFiles && (
-            <Tooltip text="Opening and saving work in the desktop app. Here your draft is kept in the browser.">
+            <Tooltip text={canSave ? "Open, Save and Export work here. Drawings, scenes and components need the desktop app." : "Open, Save and Export need Chrome or Edge. Here your draft is kept in the browser."}>
               <span className="nk-small nk-quiet" tabIndex={0}>browser preview</span>
             </Tooltip>
           )}
@@ -439,7 +439,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
       </Dialog>
       {recording?.url && <audio ref={audio} src={recording.url} onEnded={() => setPlaying(false)} />}
       <NarrationDialog open={narrating} narration={narration} onClose={() => setNarrating(false)} />
-      <ExportDialog narration={recording?.path ?? null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
+      <ExportDialog narration={recording && (recording.path ?? recording.url) ? { name: recording.name, source: (recording.path ?? recording.url)! } : null} images={assets.images} open={exporting} movie={movie} look={{ paper: settings.paper, pen: settings.pen }} onClose={() => setExporting(false)} />
       <Dialog open={!!leaving} onClose={() => setLeaving(null)} title="Leave this script?" actions={<><Button onClick={() => setLeaving(null)}>Stay</Button><Button variant="primary" onClick={() => void go(leaving!)}>{leaving?.kind === "new" ? "Start new" : "Open another"}</Button></>}>
         <p>Your latest changes are not saved to a file.</p>
       </Dialog>
