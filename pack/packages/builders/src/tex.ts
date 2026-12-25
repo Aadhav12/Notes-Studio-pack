@@ -120,13 +120,13 @@ function stack(box: Box, size: number, from: string[]): Set {
   return { items: drawn.flatMap((d) => d.items), w };
 }
 
-export function layoutTex(tex: string): { items: Item[]; width: number } {
+export function layoutTex(tex: string, inLine = false): { items: Item[]; width: number } {
   const render = (katex as unknown as { __renderToHTMLTree(tex: string, options: object): Box }).__renderToHTMLTree;
   let tree: Box;
   try {
-    tree = render(tex, { displayMode: true, throwOnError: true, strict: false });
+    tree = render(tex, { displayMode: !inLine, throwOnError: true, strict: false });
   } catch (error) {
-    throw new Error(`eq() could not read that LaTeX: ${error instanceof Error ? error.message.replace("KaTeX parse error: ", "") : error}`);
+    throw new Error(`${inLine ? "text()" : "eq()"} could not read that LaTeX: ${error instanceof Error ? error.message.replace("KaTeX parse error: ", "") : error}`);
   }
   const set = place(tree, 1, []);
   return { items: set.items, width: set.w };

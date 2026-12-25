@@ -5,7 +5,7 @@ import type { AssetData } from "./model.ts";
 import { pickCut, type FontFamily } from "@notes/strokefont/cuts.ts";
 import type { FontLibrary } from "@notes/strokefont/font.ts";
 import { hash } from "./random.ts";
-import { parseRich, type Style } from "./rich.ts";
+import { MATH, parseRich, type Style } from "./rich.ts";
 import type { Point } from "./pen.ts";
 import { shapePath, textPath, timed } from "./write.ts";
 import { BODY_SIZE, type Bounds, type Easing, type Entry, type Loc, type Movie, type NodeData, type NodeKind, type Prop, type TextLine, type TextMark, type Glyph } from "./model.ts";
@@ -297,6 +297,14 @@ export interface TextOptions extends NodeOptions {
   lineHeight?: number;
 }
 
+/** Maths set in a line of text: outlines for each symbol, with x from its start and y from the baseline, downwards. */
+export type InlineMath = (tex: string, size: number) => { width: number; symbols: Point[][][] };
+let inlineMath: InlineMath | null = null;
+/** The builders provide this, since they are what can typeset LaTeX. */
+export function setInlineMath(next: InlineMath): void {
+  inlineMath = next;
+}
+
 const SCRIPT_SIZE = 0.67;
 const SCRIPT_SHIFT = { sub: 0.18, sup: -0.38 };
 
@@ -330,8 +338,17 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
     let width = 0;
     for (let start = from; start < to; ) {
       const script = styles[start]!.script;
+      const tex = shown[start] === MATH ? styles[start]!.math : undefined;
+      if (tex !== undefined) {
+        if (!inlineMath) throw new Error("Maths in text cannot be set here");
+        const set = inlineMath(tex, script ? small : size);
+        glyphs.push({ id: 0, x: width, y: script ? SCRIPT_SHIFT[script] * size : 0, advance: set.width, char: start, math: set.symbols, ...(styles[start]!.ink && { ink: true }) });
+        width += set.width;
+        start++;
+        continue;
+      }
       let end = start + 1;
-      while (end < to && styles[end]!.script === script) end++;
+      while (end < to && styles[end]!.script === script && styles[end]!.math === undefined) end++;
       const runFont = script ? smallFont : font, runSize = script ? small : size;
       const scale = runSize / runFont.unitsPerEm;
       const run = runFont.shape(shown.slice(start, end));
@@ -374,11 +391,18 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
   const glyphs: Glyph[] = [];
   const marks: TextMark[] = [];
   let word = 0;
+  // How far down the next line starts: a line with tall maths takes more room.
+  let top = 0;
   shaped.forEach((line, row) => {
     const [from, to] = ranges[row]!;
     const free = boxWidth - line.width;
     const x0 = options.align === "center" ? free / 2 : options.align === "right" ? free : 0;
-    const baseline = row * lineHeight + half + font.ascender * scale;
+    const usual = half + font.ascender * scale;
+    const heights = line.glyphs.flatMap((g) => g.math?.flat(2).map((p) => p[1] + g.y) ?? []);
+    const over = heights.reduce((most, y) => Math.max(most, -y - usual), 0);
+    const under = heights.reduce((most, y) => Math.max(most, y - (lineHeight - usual)), 0);
+    const baseline = top + over + usual;
+    top += over + lineHeight + under;
     laid.push({ text: shown.slice(from, to), x: x0, baseline });
     word++;
     let open: TextMark | null = null;
@@ -399,7 +423,7 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
   return new NodeHandle(
     {
       kind: "text", content: `${family} ${size} ${value}`, name: defaults.name,
-      bounds: { x: 0, y: 0, w: boxWidth, h: ranges.length * lineHeight },
+      bounds: { x: 0, y: 0, w: boxWidth, h: top },
       text: { family, weight, size, value, glyphs, lines: laid, marks, lineHeight: lineHeight / size, width: options.width, align: options.align },
     },
     options,

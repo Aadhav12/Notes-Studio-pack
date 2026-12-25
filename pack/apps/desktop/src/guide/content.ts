@@ -104,6 +104,18 @@ export default scene("Layout", function* (s) {
 });`,
   },
   {
+    title: "Maths in a line",
+    text: [
+      "Put LaTeX between dollar signs inside text(), title() or any component's text, and it is set in the line with the words. Use String.raw, or double each backslash, so that commands such as \\frac reach the app as written.",
+      "The line wraps around the maths without breaking it, and grows taller for a fraction. A dollar sign for money is left alone when there is a space or a digit where maths would end; write \\$ to be sure.",
+    ],
+    code: `import { scene, text } from "@notes/studio";
+
+export default scene("Inline maths", function* (s) {
+  yield* s.add(text(String.raw\`Einstein wrote $E = mc^2$, and the roots are $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.\`, { at: [160, 200], size: 56, width: 1500 })).write();
+});`,
+  },
+  {
     title: "Equations",
     text: [
       "eq takes LaTeX and typesets it in the usual LaTeX fonts, revealing it symbol by symbol in reading order. Hand-drawn maths letters will replace these later. Use String.raw so that backslashes stay as they are.",

@@ -1,5 +1,5 @@
 // eq(latex): each symbol is its own object, typeset as LaTeX and revealed in reading order.
-import { adopt, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
+import { adopt, setInlineMath, type Animation, type NodeHandle, type NodeOptions } from "@notes/engine/build.ts";
 import { all, group, sequence, strokes } from "@notes/engine/studio.ts";
 import { BODY_SIZE } from "@notes/engine/model.ts";
 import type { Point, Stroke } from "@notes/engine/pen.ts";
@@ -57,6 +57,13 @@ function symbols(tex: string, size: number): Drawn[] {
   const left = Math.min(...points.map((p) => p[0])), top = Math.min(...points.map((p) => p[1]));
   return all.map((d) => ({ key: d.key, lines: d.lines.map((l) => l.map(([x, y]): Point => [x - left, y - top])) }));
 }
+
+// $...$ inside text() is set the same way as eq(), on the text's baseline.
+setInlineMath((tex, size) => {
+  const unit = size * 1.2;
+  const { items, width } = layoutTex(tex, true);
+  return { width: width * unit, symbols: items.map((i) => draw(i, unit).lines) };
+});
 
 function make(d: Drawn): NodeHandle {
   const node = strokes(d.lines, { name: d.key });
