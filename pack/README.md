@@ -101,6 +101,11 @@ and cover only the large countries in it.
 The hand-made Science components (equation, reaction, tetrahedral centre, mirror pair, skeletal
 formula) are replaced by the builders: hidden from the Library, still importable by old scripts.
 
+## Rows and columns
+
+`row()` and `column()` lay objects out with a `gap` and an `align`; `spacer(n)` sets one space exactly, and
+`spacer()` fills what is left of a `width` or `height`. See the Guide tab.
+
 ## Scenes and drawings
 
 `video(name, scenes)` plays several `scene()`s as one video, clearing the page between them.

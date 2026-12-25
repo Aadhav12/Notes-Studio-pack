@@ -79,9 +79,29 @@ export default scene("My first video", function* (s) {
     list: [
       ["align, distribute", "Line things up, or space them evenly."],
       ["stack, grid, nextTo", "Pile, tabulate, or put one beside another."],
+      ["row, column, spacer", "Lay things out side by side or one under another, with the gaps you choose."],
       ["random(key)", "Numbers that are the same every run. Math.random is not allowed."],
     ],
     text: ["The boxes above the preview show a grid, margins, the centre, object names, and ghosts of where moving things end up. Point at the picture to read coordinates; click an object to jump to its line."],
+  },
+  {
+    title: "Rows and columns",
+    text: [
+      "row() puts objects side by side and column() one under another. Each takes a list, and gives back one object: add it once, and write() draws its parts in order. at is its top left, gap is the space between neighbours (20 unless you say), and align is top, center or bottom for a row, left, center or right for a column.",
+      "spacer(80) makes the space at that point exactly 80, instead of the gap. A spacer() with no number takes up what is left of a row's width or a column's height, so one can push things apart or two can centre them. Rows and columns can go inside each other.",
+      "Sizes are measured from each object's box, and a line of text has a little room above and below its letters.",
+    ],
+    code: `import { scene, title, text, row, column, spacer } from "@notes/studio";
+
+export default scene("Layout", function* (s) {
+  const page = column([
+    title("Two sides"),
+    spacer(80),
+    row([text("Left"), spacer(), text("Middle"), spacer(), text("Right")], { width: 1600 }),
+    row([text("Close"), text("together")], { gap: 12 }),
+  ], { at: [160, 140], gap: 40 });
+  yield* s.add(page).write();
+});`,
   },
   {
     title: "Equations",

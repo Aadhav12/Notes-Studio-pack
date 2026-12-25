@@ -279,6 +279,14 @@ declare module "@notes/studio" {
   export function stack(nodes: NodeHandle[], options?: { at?: Point; gap?: number; direction?: "down" | "right" }): void;
   export function grid(nodes: NodeHandle[], options: { at: Point; columns: number; gap?: number }): void;
   export function nextTo(node: NodeHandle, target: NodeHandle, side: "left" | "right" | "above" | "below", gap?: number): void;
+  /** Empty space in a row() or column(). */
+  export interface Spacer { readonly size: number | null }
+  /** Exactly this much space between its neighbours, instead of the gap. With no size it takes up what is left of the width or height. */
+  export function spacer(size?: number): Spacer;
+  /** Objects side by side, placed and animated as one. `at` is its top left; gap is 20. */
+  export function row(items: (NodeHandle | Spacer)[], options?: NodeOptions & { gap?: number; align?: "top" | "center" | "bottom"; width?: number }): NodeHandle;
+  /** Objects one under another, placed and animated as one. `at` is its top left; gap is 20. */
+  export function column(items: (NodeHandle | Spacer)[], options?: NodeOptions & { gap?: number; align?: "left" | "center" | "right"; height?: number }): NodeHandle;
   /** Seeded randomness: the same key always gives the same numbers. */
   export function random(key: string | number): { next(): number; noise(spread: number): number };
 }
