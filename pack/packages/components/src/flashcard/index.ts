@@ -11,6 +11,7 @@ export interface FlashcardProps extends Common {
 export function flashcard(props: FlashcardProps): Component<{ card: NodeHandle; front: NodeHandle; back: NodeHandle }> & {
   /** Swaps the question for the answer. */
   turn(seconds?: number): Animation;
+  turnBack(seconds?: number): Animation;
 } {
   const { size, u } = scale(props);
   const width = props.width ?? 340 * u, padX = 1.2 * size, inner = width - 2 * padX;
@@ -27,6 +28,8 @@ export function flashcard(props: FlashcardProps): Component<{ card: NodeHandle; 
   const back = group([wash, ...a.parts], { name: "back" });
   const node = component("flashcard", props, [back, card, front], { card, front, back }, [back]);
   return Object.assign(node, {
-    turn: (seconds?: number) => sequence(front.fadeOut(0.3), back.write(seconds)),
+    turn: (seconds?: number) => sequence(front.fadeOut(0.3), back.fadeTo(1, 0.01), back.write(seconds)),
+    /** Back to the question. */
+    turnBack: (seconds = 0.4) => sequence(back.fadeOut(seconds / 2), front.fadeTo(1, seconds / 2)),
   });
 }

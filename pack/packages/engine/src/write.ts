@@ -15,6 +15,8 @@ export interface PenPath {
   bend: number;
   /** For each stroke, a colour role where it differs from the node's. */
   colors?: (ColorRole | undefined)[];
+  /** For maths: outlines to fill as far along as the pen has got on that stroke, which only times it. */
+  fills?: (Stroke[] | undefined)[];
   /** The first and last stroke under each of the text's highlights. */
   marks?: { first: number; last: number }[];
 }
@@ -28,11 +30,30 @@ export function shapePath(strokes: Stroke[]): PenPath {
 
 /** The pen paths of laid-out text, with a slight wobble that depends only on the node's seed. */
 export function textPath(text: TextData, fontFor: (weight: number) => Font, seed: string): PenPath {
-  const out: PenPath = { strokes: [], pauses: [], speed: text.size * 30, bend: text.size * 0.12, colors: [] };
+  const out: PenPath = { strokes: [], pauses: [], speed: text.size * 30, bend: text.size * 0.12, colors: [], fills: [] };
   const r = random(seed);
   const spans: { first: number; last: number }[] = [];
   let last: { word: number; line: number } | null = null;
   text.glyphs.forEach((glyph, n) => {
+    if (glyph.math) {
+      const first = out.strokes.length;
+      glyph.math.forEach((outlines, i) => {
+        const lines = outlines.map((l) => l.map(([x, y]): Point => [glyph.x + x, glyph.y + y]));
+        const xs = lines.flat().map((p) => p[0]), ys = lines.flat().map((p) => p[1]);
+        const left = Math.min(...xs), right = Math.max(...xs), low = Math.max(...ys);
+        // There and back, so that a symbol takes about as long as a letter.
+        out.strokes.push([[left, low], [right, low], [left, low], [right, low]]);
+        out.pauses.push(!last ? 0 : i ? LIFT : last.line !== glyph.line ? LINE_GAP : last.word !== glyph.word ? WORD_GAP : LIFT);
+        out.colors!.push(glyph.ink ? "ink" : undefined);
+        out.fills![out.strokes.length - 1] = lines;
+        last = glyph;
+      });
+      text.marks.forEach((mark, m) => {
+        if (n < mark.from || n > mark.to) return;
+        spans[m] = { first: spans[m]?.first ?? first, last: out.strokes.length - 1 };
+      });
+      return;
+    }
     const size = glyph.size ?? text.size;
     const font = fontFor(glyph.weight ?? text.weight);
     const scale = size / font.unitsPerEm;

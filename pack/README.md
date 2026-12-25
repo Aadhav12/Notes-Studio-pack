@@ -17,6 +17,12 @@ npm run app
 `npm run trace` rebuilds the stroke fonts in `assets/strokes`.
 `npm test` and `npm run typecheck` check the code. `npm run tokens` regenerates the colour and size tokens.
 
+## Videos
+
+A video is a folder. **Save** asks for its name and makes it with `main.ts`, `drawings/` and `scenes/` inside
+(and `components/` when you save one). **Open** takes that folder. Save as (Ctrl+Shift+S) copies the whole video.
+Only assets are shared between videos.
+
 ## Export
 
 **Export** in the editor makes a 1920 × 1080 H.264 MP4 at 24, 25, 30 or 60 frames a second, with an optional
@@ -34,7 +40,7 @@ A script imports them from `@notes/components`. There are 33, each with `enter()
 - **Library tab**: every component drawing itself, with its code and settings. **Add to my scene** writes
   it into the script after the statement the cursor is in, in free space on the page.
 - **Save as component**: shift-click objects in the preview, then save them under a name. The file goes
-  in a `components` folder next to the script, which must be saved first. Text becomes a setting
+  in the video's `components` folder; save the video first. Text becomes a setting
   (`text1`, `text2`, ...); loops, variables and animations made in the script are not kept. A shift-click
   picks a whole component, not one of its parts.
 
@@ -61,7 +67,7 @@ take hand-written points (builders are Phase 5, SMILES Phase 7). The inspector p
 Imported colours (not photos) become shades of the video's pen, by lightness, with greys kept grey
 (`packages/tokens/src/swatch.ts`). Cleanup can choose another shade.
 
-The Assets tab imports SVG, PNG, JPEG, WebP and sound files into `assets/<id>/` beside the script.
+The Assets tab imports SVG, PNG, JPEG, WebP and sound files into `assets/<id>/` in the app's data folder, shared by every video.
 `asset("id")` draws line art with the pen, draws then brush-fills flat art, and uncovers photos with the
 diagonal reveal (`packages/engine/src/reveal.ts`).
 
@@ -81,13 +87,9 @@ Press Narration in the Editor, choose a recording, then import word timings (SRT
 them by ear. `beat("word")` waits for that word. The path and timings are kept in
 `<script>.narration.json` beside the script; the recording itself is not copied.
 
-**Time the words automatically** uses whisper.cpp on this computer. It needs two files, kept out of
-the repository in `vendor/whisper/` (or a folder named by `NOTES_WHISPER`):
+**Time the words automatically** is disabled for now: the app has no speech recognition (Whisper).
 
-- `bin/Release/`: unzipped from `whisper-bin-x64.zip` in the `ggml-org/whisper.cpp` releases
-- `ggml-base.bin`: from `ggerganov/whisper.cpp` on Hugging Face
-
-To build an installer that includes them, run `npx tauri build --no-bundle` from `apps/desktop`, then NSIS's
+To build an installer, run `npx tauri build --no-bundle` from `apps/desktop`, then NSIS's
 `makensis tools/installer.nsi`. The setup file lands in `apps/desktop/src-tauri/target/release/`.
 
 ## Diagrams
@@ -99,16 +101,24 @@ and cover only the large countries in it.
 The hand-made Science components (equation, reaction, tetrahedral centre, mirror pair, skeletal
 formula) are replaced by the builders: hidden from the Library, still importable by old scripts.
 
+## Maths in text
+
+`$...$` inside any text is typeset as LaTeX (KaTeX, as `eq()` is) and written with the line.
+
+## Rows and columns
+
+`row()` and `column()` lay objects out with a `gap` and an `align`; `spacer(n)` sets one space exactly, and
+`spacer()` fills what is left of a `width` or `height`. See the Guide tab.
+
 ## Scenes and drawings
 
 `video(name, scenes)` plays several `scene()`s as one video, clearing the page between them.
 `drawing()` makes a picture of several objects that is placed as one; colours named `primary`,
-`tint`, `text` and so on follow the paper and pen. Either can live in its own file, in a `scenes`
-or `drawings` folder next to the script (the **Files** button makes and opens them). Inside a
+`tint`, `text` and so on follow the paper and pen. Either can live in its own file, in the video's `scenes`
+or `drawings` folder (the **Files** button makes and opens them). Inside a
 drawing, coordinates are used as written: `[0, 0]` is its top left, the point `at` places. Give it
 `{ size: [width, height] }` and the preview outlines that box.
-**Add to Assets**, shown while a drawing's own file is open, keeps a copy that any script beside the
-same `assets` folder can place with `asset("name")`.
+**Add to Assets**, shown while a drawing's own file is open, keeps a copy that any video can place with `asset("name")`.
 
 ```ts
 import { video } from "@notes/studio";

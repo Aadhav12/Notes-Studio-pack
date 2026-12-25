@@ -279,6 +279,14 @@ declare module "@notes/studio" {
   export function stack(nodes: NodeHandle[], options?: { at?: Point; gap?: number; direction?: "down" | "right" }): void;
   export function grid(nodes: NodeHandle[], options: { at: Point; columns: number; gap?: number }): void;
   export function nextTo(node: NodeHandle, target: NodeHandle, side: "left" | "right" | "above" | "below", gap?: number): void;
+  /** Empty space in a row() or column(). */
+  export interface Spacer { readonly size: number | null }
+  /** Exactly this much space between its neighbours, instead of the gap. With no size it takes up what is left of the width or height. */
+  export function spacer(size?: number): Spacer;
+  /** Objects side by side, placed and animated as one. `at` is its top left; gap is 20. */
+  export function row(items: (NodeHandle | Spacer)[], options?: NodeOptions & { gap?: number; align?: "top" | "center" | "bottom"; width?: number }): NodeHandle;
+  /** Objects one under another, placed and animated as one. `at` is its top left; gap is 20. */
+  export function column(items: (NodeHandle | Spacer)[], options?: NodeOptions & { gap?: number; align?: "left" | "center" | "right"; height?: number }): NodeHandle;
   /** Seeded randomness: the same key always gives the same numbers. */
   export function random(key: string | number): { next(): number; noise(spread: number): number };
 }
@@ -312,92 +320,92 @@ declare module "@notes/components" {
     text: string;
     note?: string;
     underline?: boolean;
-  }): Component<{ heading: NodeHandle; underline: NodeHandle[]; note: NodeHandle | null }>;
+  }): Component<{ heading: NodeHandle; underline: NodeHandle[]; note: NodeHandle | null }> & { highlight(seconds?: number): Animation };
   export function keyNumber(props: Common & {  
     value: string;
     label: string;
     note?: string;
-  }): Component<{ value: NodeHandle; label: NodeHandle; note: NodeHandle | null }>;
+  }): Component<{ value: NodeHandle; label: NodeHandle; note: NodeHandle | null }> & { emphasise(seconds?: number): Animation };
   export function callout(props: Common & {  
     title: string;
     text: string;
     /** Wrap the text to this width. */
     width?: number;
-  }): Component<{ title: NodeHandle; text: NodeHandle }>;
+  }): Component<{ title: NodeHandle; text: NodeHandle }> & { highlight(seconds?: number): Animation; frame(seconds?: number): Animation };
   export function highlightText(props: Common & {  
     /** Wrap the words to mark in ==two equals signs==. */
     text: string;
     width?: number;
-  }): Component<{ text: NodeHandle }>;
+  }): Component<{ text: NodeHandle }> & { mark(index?: number, seconds?: number): Animation };
   export function divider(props?: Common & {  
     label?: string;
     width?: number;
-  }): Component<{ lines: NodeHandle[]; label: NodeHandle | null }>;
+  }): Component<{ lines: NodeHandle[]; label: NodeHandle | null }> & { accent(seconds?: number): Animation };
   export function labelArrow(props: Common & {  
     text: string;
     /** What is being labelled: the line ends exactly here. `at` is the label's top left. */
     point?: Point;
     /** false leaves a plain line, without the arrow head. */
     head?: boolean;
-  }): Component<{ arrow: NodeHandle; text: NodeHandle }>;
+  }): Component<{ arrow: NodeHandle; text: NodeHandle }> & { point(seconds?: number): Animation };
   export function stepList(props: Common & {  
     steps: (string | { text: string; detail?: string })[];
     width?: number;
-  }): Component<{ steps: NodeHandle[] }>;
+  }): Component<{ steps: NodeHandle[] }> & { complete(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function definitionList(props: Common & {  
     items: { term: string; meaning: string }[];
     width?: number;
-  }): Component<{ items: NodeHandle[] }>;
+  }): Component<{ items: NodeHandle[] }> & { highlight(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function bulletList(props: Common & {  
     items: string[];
     columns?: number;
     width?: number;
-  }): Component<{ items: NodeHandle[] }>;
+  }): Component<{ items: NodeHandle[] }> & { check(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function checklist(props: Common & {  
     items: { text: string; done?: boolean }[];
     width?: number;
-  }): Component<{ items: NodeHandle[] }>;
+  }): Component<{ items: NodeHandle[] }> & { check(index?: number, seconds?: number): Animation; uncheck(index: number, seconds?: number): Animation };
   export function compare(props: Common & {  
     left: CompareSide;
     right: CompareSide;
     /** Width of each side. */
     width?: number;
-  }): Component<{ left: NodeHandle; right: NodeHandle; divider: NodeHandle }>;
+  }): Component<{ left: NodeHandle; right: NodeHandle; divider: NodeHandle }> & { verdict(side?: number, seconds?: number): Animation; choose(side?: number, seconds?: number): Animation };
   export function dataTable(props: Common & {  
     columns: string[];
     rows: (string | number)[][];
     /** Index of a row to tint. */
     highlight?: number;
     caption?: string;
-  }): Component<{ grid: NodeHandle[]; rows: NodeHandle[]; caption: NodeHandle | null }>;
+  }): Component<{ grid: NodeHandle[]; rows: NodeHandle[]; caption: NodeHandle | null }> & { highlight(row: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function progressBar(props: Common & {  
     value: number;
     max?: number;
     label?: string;
     /** Shown instead of the percentage. */
     text?: string;
-  }): Component<{ label: NodeHandle; reading: NodeHandle; outline: NodeHandle; fill: NodeHandle[] }>;
+  }): Component<{ label: NodeHandle; reading: NodeHandle; outline: NodeHandle; fill: NodeHandle[] }> & { set(value: number, seconds?: number): Animation; complete(seconds?: number): Animation };
   export function progressRing(props: Common & {  
     value: number;
     max?: number;
     label?: string;
     text?: string;
-  }): Component<{ rings: NodeHandle[]; band: NodeHandle[]; reading: NodeHandle; label: NodeHandle | null }>;
+  }): Component<{ rings: NodeHandle[]; band: NodeHandle[]; reading: NodeHandle; label: NodeHandle | null }> & { set(value: number, seconds?: number): Animation; complete(seconds?: number): Animation };
   export function stepTracker(props: Common & {  
     steps: string[];
     /** Index of the step being done now. */
     current?: number;
     width?: number;
-  }): Component<{ steps: NodeHandle[]; links: NodeHandle[] }>;
+  }): Component<{ steps: NodeHandle[]; links: NodeHandle[] }> & { advance(seconds?: number): Animation };
   export function rating(props: Common & {  
     value: number;
     max?: number;
     label?: string;
-  }): Component<{ label: NodeHandle; marks: NodeHandle[]; reading: NodeHandle }>;
+  }): Component<{ label: NodeHandle; marks: NodeHandle[]; reading: NodeHandle }> & { rate(score: number, seconds?: number): Animation };
   export function statusTag(props?: Common & {  
     kind?: "done" | "doing" | "todo";
     text?: string;
-  }): Component<{ mark: NodeHandle[]; text: NodeHandle }>;
+  }): Component<{ mark: NodeHandle[]; text: NodeHandle }> & { set(kind: "done" | "doing" | "todo", seconds?: number): Animation; start(seconds?: number): Animation; finish(seconds?: number): Animation };
   export function barChart(props: Common & {  
     data: { label: string; value: number }[];
     unit?: string;
@@ -406,12 +414,12 @@ declare module "@notes/components" {
     horizontal?: boolean;
     title?: string;
     max?: number;
-  }): Component<{ title: NodeHandle | null; axis: NodeHandle; bars: NodeHandle[] }>;
+  }): Component<{ title: NodeHandle | null; axis: NodeHandle; bars: NodeHandle[] }> & { highlight(index: number, seconds?: number): Animation; set(index: number, value: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function dotStack(props: Common & {  
     /** Values are whole numbers of dots. */
     data: { label: string; value: number }[];
     axis?: string;
-  }): Component<{ stacks: NodeHandle[]; base: NodeHandle }>;
+  }): Component<{ stacks: NodeHandle[]; base: NodeHandle }> & { count(index: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function lineChart(props: Common & {  
     series: { name?: string; points: [number, number][] }[];
     xTicks?: number[];
@@ -420,14 +428,14 @@ declare module "@notes/components" {
     yLabel?: string;
     /** Top of the y axis, which starts at 0. */
     max?: number;
-  }): Component<{ axes: NodeHandle; series: NodeHandle[] }>;
+  }): Component<{ axes: NodeHandle; series: NodeHandle[] }> & { trace(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function pieChart(props: Common & {  
     data: { label: string; value: number }[];
-  }): Component<{ outline: NodeHandle; slices: NodeHandle[] }>;
+  }): Component<{ outline: NodeHandle; slices: NodeHandle[] }> & { pull(index: number, seconds?: number): Animation; close(seconds?: number): Animation };
   export function splitBar(props: Common & {  
     parts: { label: string; value: number }[];
     width?: number;
-  }): Component<{ outline: NodeHandle; segments: NodeHandle[] }>;
+  }): Component<{ outline: NodeHandle; segments: NodeHandle[] }> & { focus(index?: number, seconds?: number): Animation };
   export function numberLine(props: Common & {  
     min: number;
     max: number;
@@ -436,20 +444,20 @@ declare module "@notes/components" {
     /** A stretch of the line to tint. */
     range?: [number, number];
     width?: number;
-  }): Component<{ axis: NodeHandle; markers: NodeHandle[]; range: NodeHandle | null }>;
+  }): Component<{ axis: NodeHandle; markers: NodeHandle[]; range: NodeHandle | null }> & { move(index: number, to: number, seconds?: number): Animation };
   export function timeline(props: Common & {  
     items: { when: string; text: string }[];
     width?: number;
-  }): Component<{ line: NodeHandle; items: NodeHandle[] }>;
+  }): Component<{ line: NodeHandle; items: NodeHandle[] }> & { advance(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function flowSteps(props: Common & {  
     items: string[];
     /** Boxes move to a new row past this width. */
     width?: number;
-  }): Component<{ boxes: NodeHandle[]; arrows: NodeHandle[] }>;
+  }): Component<{ boxes: NodeHandle[]; arrows: NodeHandle[] }> & { highlight(index?: number, seconds?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function cycle(props: Common & {  
     items: string[];
     centre?: string;
-  }): Component<{ items: NodeHandle[]; arrows: NodeHandle[]; centre: NodeHandle | null }>;
+  }): Component<{ items: NodeHandle[]; arrows: NodeHandle[]; centre: NodeHandle | null }> & { run(times?: number): Animation; focus(index?: number, seconds?: number): Animation };
   export function equation(props: Common & {  
     /** What stands before the equals sign. */
     left?: string;
@@ -457,23 +465,23 @@ declare module "@notes/components" {
     bottom: string;
     times?: string;
     result?: string;
-  }): Component<{ left: NodeHandle | null; top: NodeHandle; bar: NodeHandle; bottom: NodeHandle; times: NodeHandle | null; result: NodeHandle | null }>;
+  }): Component<{ left: NodeHandle | null; top: NodeHandle; bar: NodeHandle; bottom: NodeHandle; times: NodeHandle | null; result: NodeHandle | null }> & { solve(seconds?: number): Animation };
   export function reaction(props: Common & {  
     from: Species[];
     to: Species[];
     above?: string;
     below?: string;
-  }): Component<{ from: NodeHandle[]; arrow: NodeHandle; to: NodeHandle[] }>;
+  }): Component<{ from: NodeHandle[]; arrow: NodeHandle; to: NodeHandle[] }> & { react(seconds?: number): Animation };
   export function tetraCentre(props: Common & TetraGroups & {  
     mirrored?: boolean;
     /** A tinted disc behind the carbon. */
     tint?: boolean;
     caption?: string;
-  }): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }>;
+  }): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }> & { point(index: number, seconds?: number): Animation };
   export function mirrorPair(props: Common & TetraGroups & {  
     leftLabel?: string;
     rightLabel?: string;
-  }): Component<{ left: NodeHandle; mirror: NodeHandle; right: NodeHandle }>;
+  }): Component<{ left: NodeHandle; mirror: NodeHandle; right: NodeHandle }> & { reflect(seconds?: number): Animation };
   export function skeletalFormula(props: Common & {  
     /** Atom positions, in bond lengths. */
     atoms: [number, number][];
@@ -485,15 +493,14 @@ declare module "@notes/components" {
     name?: string;
     /** Length of one bond, in the 20 px design. */
     scale?: number;
-  }): Component<{ bonds: NodeHandle[]; labels: NodeHandle[]; name: NodeHandle | null }>;
+  }): Component<{ bonds: NodeHandle[]; labels: NodeHandle[]; name: NodeHandle | null }> & { ring(atom: number, seconds?: number): Animation };
   export function flashcard(props: Common & {  
     front: string;
     back: string;
     width?: number;
   }): Component<{ card: NodeHandle; front: NodeHandle; back: NodeHandle }> & {  
     /** Swaps the question for the answer. */
-    turn(seconds?: number): Animation;
-  };
+    turn(seconds?: number): Animation; turnBack(seconds?: number): Animation };
   export function quiz(props: Common & {  
     question: string;
     options: string[];
@@ -503,8 +510,7 @@ declare module "@notes/components" {
     width?: number;
   }): Component<{ question: NodeHandle; options: NodeHandle[]; mark: NodeHandle; why: NodeHandle | null }> & {  
     /** Marks the right answer, then says why. */
-    reveal(seconds?: number): Animation;
-  };
+    reveal(seconds?: number): Animation; choose(option: number, seconds?: number): Animation };
 
   export const library: { name: string; title: string; category: string; about: string; example: string; then?: string }[];
 }

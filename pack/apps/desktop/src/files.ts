@@ -3,11 +3,13 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 
 export const canUseFiles = isTauri();
-const filters = [{ name: "Video script", extensions: ["ts"] }];
 
+/** Opens a video: the folder holding main.ts. */
 export async function openScript(): Promise<{ path: string; source: string } | null> {
-  const path = await open({ filters, multiple: false, directory: false });
-  return path ? { path, source: await invoke<string>("read_script", { path }) } : null;
+  const folder = await open({ directory: true, multiple: false, title: "Open a video's folder" });
+  if (!folder) return null;
+  const path = await invoke<string>("main_script", { folder });
+  return { path, source: await invoke<string>("read_script", { path }) };
 }
 
 export async function chooseVideo(name: string): Promise<string | null> {
@@ -19,10 +21,14 @@ export async function chooseAudio(): Promise<string | null> {
   return open({ filters: [{ name: "Audio", extensions: ["mp3", "wav", "m4a", "aac", "flac", "ogg"] }], multiple: false, directory: false });
 }
 
-export async function saveScript(source: string, path: string | null): Promise<string | null> {
-  const target = path ?? (await save({ filters, defaultPath: "scene.ts" }));
-  if (target) await invoke("write_script", { path: target, contents: source });
-  return target;
+/** Writes to `path`, or without one makes a new video folder, taking the files of the video at `from`. */
+export async function saveScript(source: string, path: string | null, from: string | null = null): Promise<string | null> {
+  if (path) {
+    await invoke("write_script", { path, contents: source });
+    return path;
+  }
+  const folder = await save({ title: "Name the video's folder", defaultPath: "My video" });
+  return folder ? invoke<string>("create_video", { folder, contents: source, from }) : null;
 }
 
 export type Folder = "components" | "drawings" | "scenes";

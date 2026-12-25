@@ -1,6 +1,6 @@
 // KaTeX lays the maths out; this reads where it put things (SPEC 3 and 6). Units are ems, y downwards.
 import katex from "katex";
-import type { MathFontName } from "./mathfonts.ts";
+import { advance, type MathFontName } from "./mathfonts.ts";
 
 export type Item =
   | { kind: "symbol"; char: string; x: number; y: number; size: number; w: number; font: MathFontName }
@@ -61,6 +61,19 @@ function place(box: Box, size: number, from: string[]): Set {
   const style = box.style ?? {};
   const left = em(style.marginLeft) * size, right = em(style.marginRight) * size;
   if (box.text !== undefined) {
+    // KaTeX joins neighbours such as the digits of 12 into one piece of text, but keeps only the first's width.
+    const chars = [...box.text];
+    if (chars.length > 1) {
+      const font = fontFor(classes, from);
+      const items: Item[] = [];
+      let x = left;
+      for (const char of chars) {
+        const w = advance(char, font) * size;
+        if (char.trim()) items.push({ kind: "symbol", char, x, y: em(style.top) * size, size, w, font });
+        x += w;
+      }
+      return { items, w: x + (box.italic ?? 0) * size + right };
+    }
     const w = ((box.width ?? 0) + (box.italic ?? 0)) * size;
     // The stroke through ≠ is a glyph of no width, laid over what follows.
     const own = box.text === "\uE020" ? 0.778 : (box.width ?? 0);
@@ -120,13 +133,13 @@ function stack(box: Box, size: number, from: string[]): Set {
   return { items: drawn.flatMap((d) => d.items), w };
 }
 
-export function layoutTex(tex: string): { items: Item[]; width: number } {
+export function layoutTex(tex: string, inLine = false): { items: Item[]; width: number } {
   const render = (katex as unknown as { __renderToHTMLTree(tex: string, options: object): Box }).__renderToHTMLTree;
   let tree: Box;
   try {
-    tree = render(tex, { displayMode: true, throwOnError: true, strict: false });
+    tree = render(tex, { displayMode: !inLine, throwOnError: true, strict: false });
   } catch (error) {
-    throw new Error(`eq() could not read that LaTeX: ${error instanceof Error ? error.message.replace("KaTeX parse error: ", "") : error}`);
+    throw new Error(`${inLine ? "text()" : "eq()"} could not read that LaTeX: ${error instanceof Error ? error.message.replace("KaTeX parse error: ", "") : error}`);
   }
   const set = place(tree, 1, []);
   return { items: set.items, width: set.w };

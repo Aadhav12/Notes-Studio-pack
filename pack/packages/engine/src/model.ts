@@ -30,6 +30,8 @@ export interface Glyph {
   weight?: number;
   /** Written in the pen colour. */
   ink?: boolean;
+  /** Maths in place of a letter: for each of its symbols, the filled outlines, from this glyph's x and y. */
+  math?: [number, number][][][];
 }
 
 /** A highlighter swipe behind glyphs `from` to `to`, drawn as they are written. */

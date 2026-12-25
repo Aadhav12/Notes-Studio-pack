@@ -104,11 +104,10 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
     <main className="library-page">
       <div className="library-list">
         <div className="row">
-          <Button variant="primary" disabled={!library.ready || busy} onClick={() => file.current!.click()}>Import</Button>
+          <Button variant="primary" disabled={busy} onClick={() => file.current!.click()}>Import</Button>
           <input ref={file} type="file" accept={ACCEPT} multiple hidden aria-label="Files to import" onChange={(e) => { const files = [...e.target.files!]; e.target.value = ""; void importAll(files); }} />
           {busy && <span className="nk-small nk-quiet">Working…</span>}
         </div>
-        {!library.ready && <p className="nk-small">Save your script first. Assets are kept in a folder beside it.</p>}
         <TextField label="Find by name or tag" value={search} onChange={setSearch} />
         <div className="library-tiles">
           {found.map((a) => (
@@ -136,7 +135,7 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
             {data.kind === "audio" ? (
               <>
                 <audio controls src={item!.url} />
-                <p className="nk-small">Sounds are kept with the project. To put one on a video, choose its file in the Export box.</p>
+                <p className="nk-small">Sounds are kept in the app. To put one on a video, choose its file in the Export box.</p>
               </>
             ) : (
               <>
@@ -163,7 +162,7 @@ export function AssetsPage({ look, library, onInsert }: { look: Look; library: A
       </div>
 
       <Dialog open={deleting} onClose={() => setDeleting(false)} title="Delete this asset?" actions={<><Button onClick={() => setDeleting(false)}>Keep it</Button><Button variant="primary" onClick={() => { setDeleting(false); void attempt(() => library.remove(data!.id)); }}>Delete</Button></>}>
-        <p>"{data?.name}" and its files are removed from the assets folder for good. Scripts that use it will say it is missing.</p>
+        <p>"{data?.name}" and its files are removed from the app for good. This affects every video. Scripts that use it will say it is missing.</p>
       </Dialog>
     </main>
   );

@@ -110,9 +110,32 @@ export class CanvasRenderer implements Renderer {
     written(timedPath, progress).forEach((stroke, i) => {
       const role = timedPath.path.colors?.[i], own = node.inks?.[i];
       ctx.strokeStyle = own ? swatchColor(swatchOf(own), look.paper, look.pen) : role ? roleColor(role, look.paper, look.pen) : color;
+      const fill = timedPath.path.fills?.[i];
+      if (fill) return this.wiped(fill, stroke, timedPath.path.strokes[i]!, ctx.strokeStyle);
       trace(ctx, stroke);
       ctx.stroke();
     });
+  }
+
+  /** One maths symbol, uncovered from the left as its timing stroke is written. */
+  private wiped(outlines: Stroke[], done: Stroke, whole: Stroke, color: string | CanvasGradient | CanvasPattern): void {
+    const ctx = this.ctx;
+    const [left] = whole[0]!, [right] = whole[1]!;
+    // The stroke goes there and back and there: the furthest it has reached, a third at a time.
+    const travelled = done.reduce((sum, p, i) => sum + (i ? Math.abs(p[0] - done[i - 1]![0]) : 0), 0);
+    const share = Math.min(1, travelled / (3 * (right - left) || 1));
+    ctx.save();
+    if (share < 1) {
+      const ys = outlines.flat().map((p) => p[1]);
+      ctx.beginPath();
+      ctx.rect(left - 1, Math.min(...ys) - 1, (right - left + 2) * share, Math.max(...ys) - Math.min(...ys) + 2);
+      ctx.clip();
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const line of outlines) line.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.fill();
+    ctx.restore();
   }
 
   private solid(node: NodeData, outlines: Stroke[], progress: number, look: Look): void {

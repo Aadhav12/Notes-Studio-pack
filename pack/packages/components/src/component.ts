@@ -4,6 +4,7 @@ import { circle, group, sequence, strokes, text } from "@notes/engine/studio.ts"
 import { BODY_SIZE } from "@notes/engine/model.ts";
 import type { Point } from "@notes/engine/pen.ts";
 import type { PenId } from "@notes/tokens";
+import { hide, shifted } from "./actions.ts";
 
 export interface Common {
   /** Top left, in scene units. */
@@ -35,12 +36,13 @@ export function component<P>(name: string, options: Common, children: NodeHandle
     child.data.y -= top;
   }
   const node = group(children, { at: options.at, pen: options.accent, opacity: options.opacity, name: options.name ?? name });
+  shifted(node, [left, top]);
   for (const item of later) hide(item);
-  const first = children.filter((c) => !later.includes(c));
   return Object.assign(node, {
     parts,
     enter: (seconds?: number) => {
-      if (!later.length) return node.write(seconds);
+      const first = shown(node);
+      if (first.length === 1 && first[0] === node) return node.write(seconds);
       const total = first.reduce((sum, c) => sum + c.naturalSeconds(), 0) || 1;
       return sequence(...first.map((c) => c.write(seconds === undefined ? undefined : (seconds * c.naturalSeconds()) / total)));
     },
@@ -48,9 +50,11 @@ export function component<P>(name: string, options: Common, children: NodeHandle
   });
 }
 
-function hide(node: NodeHandle): void {
-  node.data.hidden = true;
-  node.children.forEach(hide);
+/** What entering draws: everything but what waits for an animation, in as large pieces as there are. */
+function shown(node: NodeHandle): NodeHandle[] {
+  if (node.data.hidden) return [];
+  const blank = (n: NodeHandle): boolean => !!n.data.hidden || n.children.some(blank);
+  return blank(node) ? node.children.flatMap(shown) : [node];
 }
 
 export function need(list: readonly unknown[], what: string): void {

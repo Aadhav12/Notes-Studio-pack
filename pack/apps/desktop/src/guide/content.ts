@@ -79,9 +79,41 @@ export default scene("My first video", function* (s) {
     list: [
       ["align, distribute", "Line things up, or space them evenly."],
       ["stack, grid, nextTo", "Pile, tabulate, or put one beside another."],
+      ["row, column, spacer", "Lay things out side by side or one under another, with the gaps you choose."],
       ["random(key)", "Numbers that are the same every run. Math.random is not allowed."],
     ],
     text: ["The boxes above the preview show a grid, margins, the centre, object names, and ghosts of where moving things end up. Point at the picture to read coordinates; click an object to jump to its line."],
+  },
+  {
+    title: "Rows and columns",
+    text: [
+      "row() puts objects side by side and column() one under another. Each takes a list, and gives back one object: add it once, and write() draws its parts in order. at is its top left, gap is the space between neighbours (20 unless you say), and align is top, center or bottom for a row, left, center or right for a column.",
+      "spacer(80) makes the space at that point exactly 80, instead of the gap. A spacer() with no number takes up what is left of a row's width or a column's height, so one can push things apart or two can centre them. Rows and columns can go inside each other.",
+      "Sizes are measured from each object's box, and a line of text has a little room above and below its letters.",
+    ],
+    code: `import { scene, title, text, row, column, spacer } from "@notes/studio";
+
+export default scene("Layout", function* (s) {
+  const page = column([
+    title("Two sides"),
+    spacer(80),
+    row([text("Left"), spacer(), text("Middle"), spacer(), text("Right")], { width: 1600 }),
+    row([text("Close"), text("together")], { gap: 12 }),
+  ], { at: [160, 140], gap: 40 });
+  yield* s.add(page).write();
+});`,
+  },
+  {
+    title: "Maths in a line",
+    text: [
+      "Put LaTeX between dollar signs inside text(), title() or any component's text, and it is set in the line with the words. Use String.raw, or double each backslash, so that commands such as \\frac reach the app as written.",
+      "The line wraps around the maths without breaking it, and grows taller for a fraction. A dollar sign for money is left alone when there is a space or a digit where maths would end; write \\$ to be sure.",
+    ],
+    code: `import { scene, text } from "@notes/studio";
+
+export default scene("Inline maths", function* (s) {
+  yield* s.add(text(String.raw\`Einstein wrote $E = mc^2$, and the roots are $x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}$.\`, { at: [160, 200], size: 56, width: 1500 })).write();
+});`,
   },
   {
     title: "Equations",
@@ -152,8 +184,8 @@ export default scene("SN2", function* (s) {
   {
     title: "Narration",
     text: [
-      "Press Narration in the Editor and choose a recording. Then give it word timings. Time the words automatically listens to it with Whisper, on your computer, and takes a few seconds for each minute. You can instead import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
-      "Automatic timing can mishear names and numbers, so point at a word in the strip to check it. beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
+      "Press Narration in the Editor and choose a recording. Then give it word timings. Timing the words automatically is disabled for now. Import a subtitle file (SRT or VTT) or a list of words with times, or tap them: type what is said, play the recording and press Space as each word begins.",
+      "Point at a word in the strip to check its timing. beat(\"mirror\") waits until that word is next spoken. A phrase works too: beat(\"mirror images\"). Capitals and punctuation do not matter. If the word is not said, or has already gone by, the line under the editor says so.",
       "The strip at the bottom shows the sound and its words. Press Play to hear it against the picture, or click a word to jump to it. The video lasts at least as long as the recording, and Export uses the recording as its sound.",
     ],
     code: `import { scene, title, text, beat } from "@notes/studio";
@@ -300,15 +332,15 @@ export default scene("Labels", function* (s) {
   {
     title: "Keeping a drawing in Assets",
     text: [
-      "Open a drawing's own file and press Add to Assets to keep it in the Assets tab with your pictures. Any script beside the same assets folder can then use it by name, with no import: asset(\"cell\", { at: [400, 240] }). at places the drawing's top left, its [0, 0], and width, scale, pen and the drawing's own settings work as before.",
+      "Open a drawing's own file and press Add to Assets to keep it in the Assets tab with your pictures. Any video can then use it by name, with no import: asset(\"cell\", { at: [400, 240] }). at places the drawing's top left, its [0, 0], and width, scale, pen and the drawing's own settings work as before.",
       "It keeps its colour roles, so it follows the paper and pen. The copy in Assets is taken when you press the button: after changing the file, press it again to update it.",
     ],
   },
   {
     title: "Using several files",
     text: [
-      "A long video is easier to work on in pieces. Your main script stays where you saved it, and the other files go in folders beside it: scenes, drawings and components.",
-      "1. Save your main script first. 2. Press Files, type a name such as intro, and press New scene or New drawing. The file is made with a starter in it, and the line that imports it is written at the top of your script. 3. Use it: put a scene in the list given to video(), or call a drawing inside a scene.",
+      "A long video is easier to work on in pieces. Each video is a folder holding its main script, main.ts, and folders for its scenes, drawings and components. One video cannot see another's.",
+      "1. Press Save and name the video first. 2. Press Files, type a name such as intro, and press New scene or New drawing. The file is made with a starter in it, and the line that imports it is written at the top of your script. 3. Use it: put a scene in the list given to video(), or call a drawing inside a scene.",
       "To edit a file, press Files and Open beside its name. It previews on its own. Save it, then press Back to return to your main script, which picks up the change.",
       "A file hands over what it exports. export default is imported under any name; a file can also export several things by name, imported in braces. From your main script the path starts ./scenes or ./drawings; from one of those files, a drawing is at ../drawings. A file made some other way is found too, if it is a .ts file in one of the three folders with a name of letters and digits.",
     ],
@@ -332,7 +364,7 @@ export default drawing(() => circle([100, 100], 90, { color: "primary", fill: "t
   {
     title: "Pictures and other assets",
     text: [
-      "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. In the desktop app, save your script first: assets live in an assets folder beside it.",
+      "The Assets tab imports SVG, PNG, JPEG and WebP pictures, and sound files. Assets are kept in the desktop app, so every video can use them.",
       "A picture is sorted into line art, a flat illustration or a photo, and you can change that. Line art is drawn with the pen. A flat illustration has its outlines drawn and then its colours brushed in. A photo is uncovered by broad marker strokes from one corner to the other.",
       "A picture's colours, other than a photo's, become shades of the video's pen, and nothing else: dark colours take the pen itself, lighter ones its middle shade or tint. Black, grey and white stay text, grey and paper. Change the pen or paper and the picture follows. In Clean up, click an area to give it another of these.",
       "Clean up lets you delete stray strokes, change their order, join them and recolour areas. Add to my scene writes the line for you.",
@@ -352,7 +384,7 @@ export default scene("Picture", function* (s) {
     title: "Components",
     text: [
       "The Library tab shows all of them drawing, with their code and settings. Add to my scene writes one in after the statement your cursor is in.",
-      "To make your own: save your script, shift-click objects in the preview, then press Save as component. It goes in a components folder next to the script, and appears in the Library. Its text stays changeable; animations from the script are not kept.",
+      "To make your own: save your video, shift-click objects in the preview, then press Save as component. It goes in the components folder of that video, and appears in the Library. Its text stays changeable; animations from the script are not kept.",
     ],
   },
   {

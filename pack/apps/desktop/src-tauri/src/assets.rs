@@ -1,18 +1,17 @@
-//! The asset library on disk: `assets/<id>/` beside the script, holding the original,
-//! the processed data and a thumbnail.
+//! The asset library on disk, shared by every video: `assets/<id>/` in the app's data folder,
+//! holding the original, the processed data and a thumbnail.
 
 use std::{
     fs,
     path::PathBuf,
 };
-use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::{ipc::{InvokeBody, Request, Response}, AppHandle, Manager};
 
 /// An asset is at most this big, so that a wrong file does not fill the disk or memory.
 const MOST: usize = 100 * 1024 * 1024;
 
-fn assets_dir(script: &str) -> Result<PathBuf, String> {
-    // A drawing's or a scene's own file shares the assets of the script above it.
-    Ok(crate::project_dir(script)?.join("assets"))
+fn assets_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join("assets"))
 }
 
 /// Ids are lower-case letters, digits and hyphens, so they cannot reach outside the folder.
@@ -28,17 +27,17 @@ fn is_file(name: &str) -> bool {
     matches!(name.strip_prefix("original."), Some("png" | "jpg" | "jpeg" | "webp" | "svg" | "mp3" | "wav" | "m4a" | "aac" | "flac" | "ogg"))
 }
 
-fn asset_file(script: &str, id: &str, file: &str) -> Result<PathBuf, String> {
+fn asset_file(app: &AppHandle, id: &str, file: &str) -> Result<PathBuf, String> {
     if !is_id(id) || !is_file(file) {
         return Err("That is not part of an asset".into());
     }
-    Ok(assets_dir(script)?.join(id).join(file))
+    Ok(assets_dir(app)?.join(id).join(file))
 }
 
 /// Each asset's id and record.
 #[tauri::command]
-pub fn list_assets(script: String) -> Result<Vec<(String, String)>, String> {
-    let dir = assets_dir(&script)?;
+pub fn list_assets(app: AppHandle) -> Result<Vec<(String, String)>, String> {
+    let dir = assets_dir(&app)?;
     if !dir.is_dir() {
         return Ok(Vec::new());
     }
@@ -55,8 +54,8 @@ pub fn list_assets(script: String) -> Result<Vec<(String, String)>, String> {
 }
 
 #[tauri::command]
-pub fn read_asset(script: String, id: String, file: String) -> Result<Response, String> {
-    fs::read(asset_file(&script, &id, &file)?).map(Response::new).map_err(|e| e.to_string())
+pub fn read_asset(app: AppHandle, id: String, file: String) -> Result<Response, String> {
+    fs::read(asset_file(&app, &id, &file)?).map(Response::new).map_err(|e| e.to_string())
 }
 
 /// Headers carry text as hex, since they may only hold ASCII.
@@ -75,25 +74,25 @@ fn unhex(hex: &str) -> Option<String> {
 
 /// One file of an asset, as raw bytes in the request body.
 #[tauri::command]
-pub fn write_asset(request: Request<'_>) -> Result<(), String> {
+pub fn write_asset(app: AppHandle, request: Request<'_>) -> Result<(), String> {
     let InvokeBody::Raw(bytes) = request.body() else {
         return Err("A file must be sent as raw bytes".into());
     };
     if bytes.len() > MOST {
         return Err("That file is over 100 MB".into());
     }
-    let path = asset_file(&header(&request, "script")?, &header(&request, "id")?, &header(&request, "file")?)?;
+    let path = asset_file(&app, &header(&request, "id")?, &header(&request, "file")?)?;
     fs::create_dir_all(path.parent().ok_or("The asset has no folder")?).map_err(|e| e.to_string())?;
     fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 /// Removes one asset's three files, and its folder if nothing else is in it.
 #[tauri::command]
-pub fn delete_asset(script: String, id: String) -> Result<(), String> {
+pub fn delete_asset(app: AppHandle, id: String) -> Result<(), String> {
     if !is_id(&id) {
         return Err("That is not an asset".into());
     }
-    let dir = assets_dir(&script)?.join(id);
+    let dir = assets_dir(&app)?.join(id);
     for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
         if path.file_name().and_then(|n| n.to_str()).is_some_and(is_file) {

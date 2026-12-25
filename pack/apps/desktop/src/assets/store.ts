@@ -1,4 +1,4 @@
-// Where assets are kept: beside the script in the desktop app, in memory in a browser preview.
+// Where assets are kept: with the desktop app, shared by every video; in memory in a browser preview.
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import type { AssetData } from "@notes/engine";
 
@@ -13,23 +13,21 @@ export interface AssetStore {
 
 const hex = (text: string) => Array.from(new TextEncoder().encode(text), (b) => b.toString(16).padStart(2, "0")).join("");
 
-function folder(script: string): AssetStore {
-  return {
-    async list() {
-      const found = await invoke<[string, string][]>("list_assets", { script });
-      return found.flatMap(([id, record]) => {
-        try {
-          return [{ ...(JSON.parse(record) as AssetData), id }];
-        } catch {
-          return []; // A record edited by hand into nonsense is left where it is.
-        }
-      });
-    },
-    read: (id, file) => invoke<ArrayBuffer>("read_asset", { script, id, file }),
-    write: (id, file, bytes) => invoke("write_asset", bytes, { headers: { script: hex(script), id: hex(id), file: hex(file) } }),
-    remove: (id) => invoke("delete_asset", { script, id }),
-  };
-}
+const onDisk: AssetStore = {
+  async list() {
+    const found = await invoke<[string, string][]>("list_assets");
+    return found.flatMap(([id, record]) => {
+      try {
+        return [{ ...(JSON.parse(record) as AssetData), id }];
+      } catch {
+        return []; // A record edited by hand into nonsense is left where it is.
+      }
+    });
+  },
+  read: (id, file) => invoke<ArrayBuffer>("read_asset", { id, file }),
+  write: (id, file, bytes) => invoke("write_asset", bytes, { headers: { id: hex(id), file: hex(file) } }),
+  remove: (id) => invoke("delete_asset", { id }),
+};
 
 const memory = new Map<string, Uint8Array>();
 const inMemory: AssetStore = {
@@ -41,5 +39,4 @@ const inMemory: AssetStore = {
   },
 };
 
-/** Null in the desktop app until the script has been saved somewhere. */
-export const storeFor = (script: string | null): AssetStore | null => (!isTauri() ? inMemory : script ? folder(script) : null);
+export const assetStore: AssetStore = isTauri() ? onDisk : inMemory;

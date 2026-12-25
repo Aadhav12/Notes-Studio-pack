@@ -7,7 +7,6 @@ Unicode true
 ; makensis works from the folder this script is in.
 !define ROOT ".."
 !define RELEASE "${ROOT}\apps\desktop\src-tauri\target\release"
-!define WHISPER "${ROOT}\vendor\whisper"
 !define UNINSTALL "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 
 Name "${NAME}"
@@ -30,18 +29,6 @@ Section
   SetOutPath "$INSTDIR"
   File "${RELEASE}\notes-studio.exe"
   File "${RELEASE}\ffmpeg.exe"
-
-  SetOutPath "$INSTDIR\whisper"
-  File "${WHISPER}\ggml-base.bin"
-  SetOutPath "$INSTDIR\whisper\bin\Release"
-  File "${WHISPER}\bin\Release\whisper-cli.exe"
-  File "${WHISPER}\bin\Release\*.dll"
-  ; The Visual C++ runtime, which whisper needs and a fresh computer may not have.
-  ; "Sysnative" is the 64-bit System32 as seen by makensis, which is a 32-bit program.
-  File "$%SystemRoot%\Sysnative\msvcp140.dll"
-  File "$%SystemRoot%\Sysnative\vcruntime140.dll"
-  File "$%SystemRoot%\Sysnative\vcruntime140_1.dll"
-  File "$%SystemRoot%\Sysnative\vcomp140.dll"
 
   SetOutPath "$INSTDIR"
   WriteUninstaller "$INSTDIR\uninstall.exe"

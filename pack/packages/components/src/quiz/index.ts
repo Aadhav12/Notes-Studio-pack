@@ -1,3 +1,4 @@
+import { extra, item } from "../actions.ts";
 import type { Animation, NodeHandle } from "@notes/engine/build.ts";
 import { all, group, rect, sequence, text, title } from "@notes/engine/studio.ts";
 import { component, need, scale, tick, type Common, type Component } from "../component.ts";
@@ -14,6 +15,7 @@ export interface QuizProps extends Common {
 export function quiz(props: QuizProps): Component<{ question: NodeHandle; options: NodeHandle[]; mark: NodeHandle; why: NodeHandle | null }> & {
   /** Marks the right answer, then says why. */
   reveal(seconds?: number): Animation;
+  choose(option: number, seconds?: number): Animation;
 } {
   need(props.options, "quiz()");
   if (props.options.length > 6 || !props.options[props.answer]) throw new Error("quiz() takes up to 6 options, and answer is the index of one");
@@ -36,6 +38,11 @@ export function quiz(props: QuizProps): Component<{ question: NodeHandle; option
   const later = [mark, ...(why ? [why] : [])];
   const node = component("quiz", props, [question, ...options, ...later], { question, options, mark, why }, later);
   return Object.assign(node, {
+    /** Rings an option as someone's guess, before the answer is shown. */
+    choose: (option: number, seconds?: number) => {
+      const [y, h] = boxes[item(option, boxes.length, "option")]!;
+      return extra(node, rect(5 * u, y + 5 * u, width - 10 * u, h - 10 * u, { color: "text" })).write(seconds);
+    },
     reveal: (seconds?: number) => sequence(
       all(mark.write(seconds), ...options.filter((_, i) => i !== props.answer).map((o) => o.fadeTo(0.45))),
       ...(why ? [why.write()] : []),

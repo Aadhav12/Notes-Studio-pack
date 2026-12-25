@@ -7,7 +7,7 @@ import { around, highlight } from "./annotate.ts";
 import { random } from "./random.ts";
 import { BODY_SIZE, type Bounds } from "./model.ts";
 
-export { align, distribute, stack, grid, nextTo } from "./layout.ts";
+export { align, distribute, stack, grid, nextTo, row, column, spacer, type Spacer, type RowOptions, type ColumnOptions, type LayoutItem } from "./layout.ts";
 export { random, around, highlight };
 
 export interface Stage {

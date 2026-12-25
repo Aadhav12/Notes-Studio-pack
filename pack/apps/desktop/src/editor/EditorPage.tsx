@@ -57,6 +57,8 @@ type Leaving = { kind: "open" } | { kind: "new" } | { kind: "part"; part: string
 
 const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 const inFolder = (path: string) => /[\\/](components|drawings|scenes)[\\/][^\\/]+$/.test(path);
+/** A video is called by its folder; the files inside it by their own names. */
+const title = (path: string) => (fileName(path) === "main.ts" ? path.split(/[\\/]/).at(-2)! : fileName(path));
 
 function lastFile(): OpenFile {
   try {
@@ -260,9 +262,11 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   const save = async (as = false) => {
     try {
       const contents = source.current;
-      const path = await saveScript(contents, as ? null : file.path);
+      // Save as makes a copy of the whole video. A drawing or scene inside one is only ever saved in place.
+      const copy = as && !(file.path && inFolder(file.path));
+      const path = await saveScript(contents, copy ? null : file.path, copy ? file.path : null);
       if (!path) return;
-      remember({ path, saved: contents, from: as ? undefined : file.from });
+      remember({ path, saved: contents, from: copy ? undefined : file.from });
       setDirty(source.current !== contents);
       await useParts(path);
     } catch (e) {
@@ -359,7 +363,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
   }, []);
 
   const aid = (key: keyof Aids, label: string) => <Checkbox label={label} checked={aids[key]} onChange={(on) => setAids((a) => ({ ...a, [key]: on }))} />;
-  const name = file.path ? fileName(file.path) : "Unsaved scene";
+  const name = file.path ? title(file.path) : "Unsaved video";
 
   return (
     <main className="editor-page">
@@ -369,9 +373,8 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
           <Button onClick={requestOpen} disabled={!canUseFiles}><Icon name="open" />Open</Button>
           <Button onClick={() => void save()} disabled={!canUseFiles}><Icon name="save" />Save</Button>
           <Button onClick={() => setFiles({ name: "", problem: "" })} disabled={!canUseFiles}>Files</Button>
-          {file.from && <Button onClick={() => request({ kind: "back" })}>Back to {fileName(file.from)}</Button>}
-          {movie?.drawing && <Button onClick={() => void addToAssets()} disabled={!assets.ready || !fonts || !!error}>Add to Assets</Button>}
-          {movie?.drawing && !assets.ready && <span className="nk-small nk-quiet">save the file first</span>}
+          {file.from && <Button onClick={() => request({ kind: "back" })}>Back to {title(file.from)}</Button>}
+          {movie?.drawing && <Button onClick={() => void addToAssets()} disabled={!fonts || !!error}>Add to Assets</Button>}
           <Button onClick={() => setExporting(true)} disabled={!canUseFiles || !!error || !movie?.duration}>Export</Button>
           <Button onClick={() => { setPlaying(false); setNarrating(true); }}>Narration</Button>
           {recording?.url && <Button onClick={() => (playing ? setPlaying(false) : play())}>{playing ? "Stop" : "Play"}</Button>}
@@ -415,11 +418,11 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
 
       <Dialog open={!!naming} onClose={() => setNaming(null)} title="Save as component" actions={<><Button onClick={() => setNaming(null)}>Cancel</Button><Button variant="primary" onClick={() => void saveComponent()}>Save</Button></>}>
         <TextField label="Name" value={naming?.name ?? ""} onChange={(name) => setNaming({ name, problem: "" })} />
-        <p className="nk-small">{naming?.problem || "It goes in the components folder next to your script. Text becomes a setting; animations from the script are not kept."}</p>
+        <p className="nk-small">{naming?.problem || "It goes in the components folder of this video. Text becomes a setting; animations from the script are not kept."}</p>
       </Dialog>
       <Dialog open={!!files} onClose={() => setFiles(null)} title="Drawings and scenes" actions={<Button onClick={() => setFiles(null)}>Close</Button>}>
         {!file.path ? (
-          <p>Save the script first. Its drawings and scenes are kept in folders next to it.</p>
+          <p>Save the video first. Its drawings and scenes are kept in folders inside it.</p>
         ) : (
           <>
             <ul className="files-list">
@@ -433,7 +436,7 @@ export const EditorPage = forwardRef<EditorPageHandle, { settings: Settings; onS
               <Button onClick={() => void createPart("drawings")}>New drawing</Button>
               <Button onClick={() => void createPart("scenes")}>New scene</Button>
             </div>
-            <p className="nk-small">{files?.problem || "A new file is made next to your script and imported at the top of it."}</p>
+            <p className="nk-small">{files?.problem || "A new file is made inside this video and imported at the top of your script."}</p>
           </>
         )}
       </Dialog>

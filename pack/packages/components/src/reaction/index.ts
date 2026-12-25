@@ -1,6 +1,6 @@
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { arrow, group, text } from "@notes/engine/studio.ts";
-import { centred, component, need, scale, type Common, type Component } from "../component.ts";
+import { arrow, group, text, all, sequence } from "@notes/engine/studio.ts";
+import { centred, component, need, scale, type Common } from "../component.ts";
 
 export type Species = string | { formula: string; name?: string };
 export interface ReactionProps extends Common {
@@ -10,7 +10,7 @@ export interface ReactionProps extends Common {
   below?: string;
 }
 
-export function reaction(props: ReactionProps): Component<{ from: NodeHandle[]; arrow: NodeHandle; to: NodeHandle[] }> {
+export function reaction(props: ReactionProps) {
   need(props.from, "reaction() from");
   need(props.to, "reaction() to");
   const { size, u } = scale(props);
@@ -56,5 +56,10 @@ export function reaction(props: ReactionProps): Component<{ from: NodeHandle[]; 
   drawn.push(middle);
   x += long + gap;
   const to = species(props.to);
-  return component("reaction", props, drawn, { from, arrow: middle, to });
+  const products = drawn.slice(drawn.indexOf(middle) + 1);
+  const node = component("reaction", props, drawn, { from, arrow: middle, to }, products);
+  return Object.assign(node, {
+    /** The reactants fade back as the products are written. */
+    react: (seconds?: number) => all(...from.map((f) => f.fadeTo(0.45)), sequence(...products.map((p) => p.write(seconds === undefined ? undefined : seconds / products.length)))),
+  });
 }

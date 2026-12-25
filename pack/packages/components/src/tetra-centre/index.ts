@@ -1,8 +1,9 @@
+import { item, pop } from "../actions.ts";
 // A carbon with two flat bonds, one wedge coming forward and one dashed bond going back.
 import type { NodeHandle } from "@notes/engine/build.ts";
 import { circle, line, polygon } from "@notes/engine/studio.ts";
 import type { Point } from "@notes/engine/pen.ts";
-import { component, label, scale, type Common, type Component } from "../component.ts";
+import { component, label, scale, type Common } from "../component.ts";
 
 export interface TetraGroups {
   top: string;
@@ -46,7 +47,7 @@ export function tetrahedron(cx: number, cy: number, groups: TetraGroups, mirrore
   return { carbon, bonds, labels };
 }
 
-export function tetraCentre(props: TetraCentreProps): Component<{ carbon: NodeHandle; bonds: NodeHandle[]; labels: NodeHandle[]; caption: NodeHandle | null }> {
+export function tetraCentre(props: TetraCentreProps) {
   const { size, u } = scale(props);
   const cx = 120 * u, cy = 92 * u;
   const blob = props.tint ? circle([cx, cy], 20 * u, { fill: "tint", color: "tint" }) : null;
@@ -56,5 +57,9 @@ export function tetraCentre(props: TetraCentreProps): Component<{ carbon: NodeHa
   // Carbon first, then each bond followed by its group, as they would be drawn.
   const groupOf = (i: number) => (i < 2 ? i : i < 10 ? 2 : 3);
   const drawn = [0, 1, 2, 3].flatMap((g) => [...flat.filter(([, i]) => groupOf(i) === g).map(([b]) => b), labels[g]!]);
-  return component("tetrahedral centre", props, [...(blob ? [blob] : []), carbon, ...drawn, ...(caption ? [caption] : [])], { carbon, bonds, labels, caption });
+  const node = component("tetrahedral centre", props, [...(blob ? [blob] : []), carbon, ...drawn, ...(caption ? [caption] : [])], { carbon, bonds, labels, caption });
+  return Object.assign(node, {
+    /** Makes one of the four groups jump. */
+    point: (index: number, seconds?: number) => pop(labels[item(index, labels.length, "group")]!, seconds),
+  });
 }

@@ -1,6 +1,7 @@
+import { each, extra, focusOn } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
 import { circle, group, text } from "@notes/engine/studio.ts";
-import { component, need, scale, stacked, type Common, type Component } from "../component.ts";
+import { component, dot, need, scale, stacked, type Common } from "../component.ts";
 
 export interface BulletListProps extends Common {
   items: string[];
@@ -8,7 +9,7 @@ export interface BulletListProps extends Common {
   width?: number;
 }
 
-export function bulletList(props: BulletListProps): Component<{ items: NodeHandle[] }> {
+export function bulletList(props: BulletListProps) {
   need(props.items, "bulletList()");
   const { size, u } = scale(props);
   const columns = Math.max(1, Math.min(4, Math.round(props.columns ?? 1)));
@@ -26,5 +27,14 @@ export function bulletList(props: BulletListProps): Component<{ items: NodeHandl
     }
     return group([bullet, body], { name: `item ${i + 1}` });
   });
-  return component("bullet list", props, items, { items });
+  const node = component("bullet list", props, items, { items });
+  const next = each(items.length, "point");
+  return Object.assign(node, {
+    /** Fills in a point's circle: the one with this number, or the next. */
+    check: (index?: number, seconds = 0.3) => {
+      const i = next(index);
+      return extra(node, dot((i % columns) * (column + gap) + 9 * u, items[i]!.box().y + 12 * u, 5 * u)).write(seconds);
+    },
+    focus: focusOn(items, "point"),
+  });
 }
