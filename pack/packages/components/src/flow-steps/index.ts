@@ -1,6 +1,7 @@
+import { each, extra, focusOn } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { arrow, group, rect, text } from "@notes/engine/studio.ts";
-import { component, need, scale, type Common, type Component } from "../component.ts";
+import { arrow, group, rect, text, all } from "@notes/engine/studio.ts";
+import { component, need, scale, type Common } from "../component.ts";
 
 export interface FlowStepsProps extends Common {
   items: string[];
@@ -8,7 +9,7 @@ export interface FlowStepsProps extends Common {
   width?: number;
 }
 
-export function flowSteps(props: FlowStepsProps): Component<{ boxes: NodeHandle[]; arrows: NodeHandle[] }> {
+export function flowSteps(props: FlowStepsProps) {
   need(props.items, "flowSteps()");
   const { size, u } = scale(props);
   const limit = props.width ?? 860 * u, padX = 0.9 * size, padY = 0.5 * size, reach = 56 * u, gap = 0.7 * size;
@@ -20,6 +21,7 @@ export function flowSteps(props: FlowStepsProps): Component<{ boxes: NodeHandle[
   const tall = Math.max(...made.map((m) => m.h));
   let x = 0, y = 0;
   const boxes: NodeHandle[] = [], arrows: NodeHandle[] = [], drawn: NodeHandle[] = [];
+  const frames: [number, number, number, number][] = [];
   made.forEach(({ body, w, h }, i) => {
     if (i) {
       if (x + reach + 2 * gap + w > limit) {
@@ -33,6 +35,7 @@ export function flowSteps(props: FlowStepsProps): Component<{ boxes: NodeHandle[
       x += reach + gap;
     }
     const top = y + (tall - h) / 2;
+    frames.push([x, top, w, h]);
     body.data.x = x + padX;
     body.data.y = top + padY;
     const node = group([rect(x, top, w, h, { fill: "tint", color: "tint" }), body], { name: `step ${i + 1}` });
@@ -40,5 +43,17 @@ export function flowSteps(props: FlowStepsProps): Component<{ boxes: NodeHandle[
     drawn.push(node);
     x += w;
   });
-  return component("flow", props, drawn, { boxes, arrows });
+  const node = component("flow", props, drawn, { boxes, arrows });
+  const next = each(boxes.length, "box");
+  let lit: NodeHandle | null = null;
+  return Object.assign(node, {
+    /** Outlines the box you are at: the one with this number, or the next. */
+    highlight: (index?: number, seconds?: number) => {
+      const [bx, by, w, h] = frames[next(index)]!;
+      const old = lit;
+      lit = extra(node, rect(bx, by, w, h, { color: "ink" }));
+      return all(...(old ? [old.fadeTo(0)] : []), lit.write(seconds));
+    },
+    focus: focusOn(boxes, "box"),
+  });
 }

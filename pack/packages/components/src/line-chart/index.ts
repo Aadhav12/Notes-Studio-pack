@@ -1,7 +1,8 @@
+import { extra, focusOn, item } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { arrow, circle, group, line, path } from "@notes/engine/studio.ts";
+import { arrow, circle, group, line, path, sequence } from "@notes/engine/studio.ts";
 import type { Point } from "@notes/engine/pen.ts";
-import { component, dashes, dot, label, need, scale, type Common, type Component } from "../component.ts";
+import { component, dashes, dot, label, need, scale, type Common } from "../component.ts";
 
 export interface LineChartProps extends Common {
   series: { name?: string; points: [number, number][] }[];
@@ -13,7 +14,7 @@ export interface LineChartProps extends Common {
   max?: number;
 }
 
-export function lineChart(props: LineChartProps): Component<{ axes: NodeHandle; series: NodeHandle[] }> {
+export function lineChart(props: LineChartProps) {
   need(props.series, "lineChart()");
   for (const s of props.series) need(s.points, "lineChart() points");
   const { size, u } = scale(props);
@@ -48,5 +49,17 @@ export function lineChart(props: LineChartProps): Component<{ axes: NodeHandle; 
     const name = s.name ? [label(s.name, end[0] + 10 * u, end[1] + 6 * u, "start", { ...small, color: i ? "text" : "ink" })] : [];
     return group([...stroke, ...dots, ...name], { name: s.name ?? `series ${i + 1}` });
   });
-  return component("line chart", props, [axes, ...series], { axes, series });
+  const node = component("line chart", props, [axes, ...series], { axes, series });
+  return Object.assign(node, {
+    /** Runs a point along a series. */
+    trace: (index = 0, seconds = 2) => {
+      const points = props.series[item(index, series.length, "series")]!.points.map(([x, y]): Point => [X(x), Y(y)]);
+      const [x0, y0] = points[0]!;
+      const marker = extra(node, circle([x0, y0], 9 * u, { color: "ink" }));
+      const home = [marker.data.x, marker.data.y];
+      const each = seconds / Math.max(1, points.length - 1);
+      return sequence(marker.write(0.2), ...points.slice(1).map(([x, y]) => marker.moveTo([home[0]! + x - x0, home[1]! + y - y0], each, "linear")));
+    },
+    focus: focusOn(series, "series"),
+  });
 }

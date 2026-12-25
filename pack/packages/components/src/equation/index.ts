@@ -1,6 +1,6 @@
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { line, text, title } from "@notes/engine/studio.ts";
-import { component, scale, type Common, type Component } from "../component.ts";
+import { line, text, title, sequence } from "@notes/engine/studio.ts";
+import { component, scale, type Common } from "../component.ts";
 
 export interface EquationProps extends Common {
   /** What stands before the equals sign. */
@@ -11,7 +11,7 @@ export interface EquationProps extends Common {
   result?: string;
 }
 
-export function equation(props: EquationProps): Component<{ left: NodeHandle | null; top: NodeHandle; bar: NodeHandle; bottom: NodeHandle; times: NodeHandle | null; result: NodeHandle | null }> {
+export function equation(props: EquationProps) {
   const { size, u } = scale(props);
   const top = text(props.top, { size }), bottom = text(props.bottom, { size });
   const left = props.left ? text(`${props.left} =`, { size }) : null;
@@ -30,5 +30,9 @@ export function equation(props: EquationProps): Component<{ left: NodeHandle | n
   if (times) beside(times, x + w + 12 * u);
   const result = props.result ? title(`==\\= ${props.result}==`, { size: size * 1.7, color: "text", at: [0, bottom.box().y + bottom.height + 10 * u] }) : null;
   const parts = [left, top, bar, bottom, times, result].filter((p): p is NodeHandle => p !== null);
-  return component("equation", props, parts, { left, top, bar, bottom, times, result });
+  const node = component("equation", props, parts, { left, top, bar, bottom, times, result }, result ? [result] : []);
+  return Object.assign(node, {
+    /** Writes the answer. */
+    solve: (seconds?: number) => sequence(...(result ? [result.write(seconds)] : [])),
+  });
 }

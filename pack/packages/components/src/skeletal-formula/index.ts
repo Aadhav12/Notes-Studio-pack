@@ -1,7 +1,8 @@
+import { extra } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
 import { circle, line, polygon, strokes } from "@notes/engine/studio.ts";
 import type { Point } from "@notes/engine/pen.ts";
-import { component, label, need, scale, type Common, type Component } from "../component.ts";
+import { component, label, need, scale, type Common } from "../component.ts";
 
 export type Bond = [number, number] | [number, number, 1 | 2 | "wedge" | "hash"];
 export interface SkeletalFormulaProps extends Common {
@@ -17,7 +18,7 @@ export interface SkeletalFormulaProps extends Common {
   scale?: number;
 }
 
-export function skeletalFormula(props: SkeletalFormulaProps): Component<{ bonds: NodeHandle[]; labels: NodeHandle[]; name: NodeHandle | null }> {
+export function skeletalFormula(props: SkeletalFormulaProps) {
   need(props.atoms, "skeletalFormula() atoms");
   need(props.bonds, "skeletalFormula() bonds");
   const { size, u } = scale(props);
@@ -66,5 +67,12 @@ export function skeletalFormula(props: SkeletalFormulaProps): Component<{ bonds:
   const discs = (props.tint ?? []).map((i) => circle(atom(i), 20 * u, { fill: "tint", color: "tint" }));
   const bottom = Math.max(...atoms.map((a) => a[1])) + 46 * u;
   const name = props.name ? label(props.name, middle[0], bottom, "middle", { size, color: "ink" }) : null;
-  return component("skeletal formula", props, [...discs, ...bonds, ...labels, ...(name ? [name] : [])], { bonds, labels, name });
+  const node = component("skeletal formula", props, [...discs, ...bonds, ...labels, ...(name ? [name] : [])], { bonds, labels, name });
+  return Object.assign(node, {
+    /** Rings an atom, by its index. */
+    ring: (index: number, seconds?: number) => {
+      const [x, y] = atom(index);
+      return extra(node, circle([x, y], 22 * u, { color: "ink" })).write(seconds);
+    },
+  });
 }

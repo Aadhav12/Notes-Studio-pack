@@ -13,7 +13,7 @@ import { extent, Picture, Player } from "./Player.tsx";
 import { detailsFor } from "./details.ts";
 import type { Insertion } from "./insert.ts";
 
-interface Item extends Insertion { title: string; category: string; about: string }
+interface Item extends Insertion { title: string; category: string; about: string; actions?: { call: string; about: string }[] }
 
 function itemsFor(saved: string[]): Item[] {
   return [
@@ -28,9 +28,9 @@ function itemsFor(saved: string[]): Item[] {
 const scriptFor = (item: Item) => `import { scene } from "@notes/studio";
 import { ${[item.name, ...(item.also ?? [])].join(", ")} } from "${item.from}";
 export default scene("preview", function* (s) {
-${item.lines ? fill(item.lines, "c", "s", [160, 160]).join("\n") : `  const c = s.add(${item.name}(${item.example}));
+${item.lines ? fill(item.lines, "c", "s", [160, 160]).join("\n") : `  const c = s.add(${item.name}(${item.example === "{}" ? "{}" : item.example.replace(/\s*\}$/, ", at: [160, 160] }")}));
   yield* c.enter();
-  ${item.then ? `yield* s.wait(1);\n  yield* c.${item.then}();` : ""}`}
+  ${(item.actions ?? []).map((a) => `yield* s.wait(0.6);\n  yield* c.${a.call};`).join("\n  ")}`}
 });`;
 
 /** The same lines a reader would write. */
@@ -40,7 +40,7 @@ const usage = (item: Item) => [
   ...(item.lines ? fill(item.lines, "c", "s", [160, 160]) : [
     `const c = s.add(${item.name}(${item.example === "{}" ? "{ at: [160, 160] }" : item.example.replace(/\s*\}$/, ", at: [160, 160] }")}));`,
     "yield* c.enter();",
-    ...(item.then ? [`yield* c.${item.then}();`] : []),
+    ...(item.actions ?? []).map((a) => `yield* c.${a.call}; // ${a.about}`),
   ]),
 ].join("\n");
 
@@ -132,7 +132,12 @@ export function LibraryPage({ look, saved, onInsert }: Props) {
 
         <h3 className="nk-caps">Animating it</h3>
         <p><code>enter(seconds)</code> draws it and <code>exit(seconds)</code> fades it out. Leave out the seconds to draw at the speed of a hand.</p>
-        {item.then && <p><code>{item.then}()</code> {item.then === "turn" ? "turns the card to its answer." : "marks the right option, then says why."}</p>}
+        {item.actions && item.actions.length > 0 && (
+          <>
+            <p>Its own animations, which the preview plays in this order. Numbers count from 0; leave one out to take the next.</p>
+            <ul>{item.actions.map((action, i) => <li key={i}><code>{action.call}</code> {action.about}</li>)}</ul>
+          </>
+        )}
         {details.parts.length > 0 && <p>Parts you can animate on their own, as <code>c.parts.{details.parts[0]}</code>: {details.parts.join(", ")}.</p>}
       </article>
     </main>

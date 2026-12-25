@@ -1,6 +1,7 @@
+import { item } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
 import { arrow, group, line, rect } from "@notes/engine/studio.ts";
-import { component, dot, label, scale, type Common, type Component } from "../component.ts";
+import { component, dot, label, scale, type Common } from "../component.ts";
 
 export interface NumberLineProps extends Common {
   min: number;
@@ -12,7 +13,7 @@ export interface NumberLineProps extends Common {
   width?: number;
 }
 
-export function numberLine(props: NumberLineProps): Component<{ axis: NodeHandle; markers: NodeHandle[]; range: NodeHandle | null }> {
+export function numberLine(props: NumberLineProps) {
   const { min, max } = props;
   if (!(max > min)) throw new Error("numberLine() needs max above min");
   const step = props.step ?? (max - min) / 7;
@@ -31,5 +32,14 @@ export function numberLine(props: NumberLineProps): Component<{ axis: NodeHandle
     [dot(X(m.at), y, 7 * u), arrow([[X(m.at), 34 * u], [X(m.at), 62 * u]]), label(m.label, X(m.at), 24 * u, "middle", { size, color: "ink" })],
     { name: m.label },
   ));
-  return component("number line", props, [...(range ? [range] : []), axis, ...markers], { axis, markers, range });
+  const node = component("number line", props, [...(range ? [range] : []), axis, ...markers], { axis, markers, range });
+  const home = markers.map((m) => [m.data.x, m.data.y] as const);
+  return Object.assign(node, {
+    /** Slides a marker to another value. */
+    move: (index: number, to: number, seconds = 1) => {
+      const i = item(index, markers.length, "marker");
+      if (!(to >= min && to <= max)) throw new Error(`move() takes a value from ${min} to ${max}`);
+      return markers[i]!.moveTo([home[i]![0] + X(to) - X(props.markers![i]!.at), home[i]![1]], seconds);
+    },
+  });
 }

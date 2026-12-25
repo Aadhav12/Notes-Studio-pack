@@ -1,7 +1,8 @@
+import { hide } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { group, strokes, text } from "@notes/engine/studio.ts";
+import { group, strokes, text, circle } from "@notes/engine/studio.ts";
 import type { Point } from "@notes/engine/pen.ts";
-import { scale, type Common, type Component } from "../component.ts";
+import { scale, type Common } from "../component.ts";
 
 export interface LabelArrowProps extends Common {
   text: string;
@@ -12,7 +13,7 @@ export interface LabelArrowProps extends Common {
 }
 
 /** A label and a straight line from it to a point. `at` is the label's top left. */
-export function labelArrow(props: LabelArrowProps): Component<{ arrow: NodeHandle; text: NodeHandle }> {
+export function labelArrow(props: LabelArrowProps) {
   const { size, u } = scale(props);
   const [x, y] = props.at ?? [0, 0];
   const words = text(props.text, { size, color: "ink", at: [x, y] });
@@ -31,10 +32,15 @@ export function labelArrow(props: LabelArrowProps): Component<{ arrow: NodeHandl
   const pointer = strokes([[from, to], ...(props.head === false ? [] : [[barb(0.45), to, barb(-0.45)]])], { color: "ink" });
 
   // Grouped by hand: component() would shift points left of or above [0, 0], as a drawing has.
-  const node = group([words, pointer], { pen: props.accent, opacity: props.opacity, name: props.name ?? "label arrow" });
+  const shown = group([words, pointer]);
+  const spot = circle(to, 13 * u, { color: "ink" });
+  hide(spot);
+  const node = group([shown, spot], { pen: props.accent, opacity: props.opacity, name: props.name ?? "label arrow" });
   return Object.assign(node, {
     parts: { arrow: pointer, text: words },
-    enter: (seconds?: number) => node.write(seconds),
+    enter: (seconds?: number) => shown.write(seconds),
+    /** Rings what the arrow points at. */
+    point: (seconds?: number) => spot.write(seconds),
     exit: (seconds = 0.5) => node.fadeOut(seconds),
   });
 }

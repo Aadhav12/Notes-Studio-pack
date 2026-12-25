@@ -5,7 +5,6 @@ export interface Insertion {
   name: string;
   from: string;
   example: string;
-  then?: string;
   /** Other names the lines use from the same module. */
   also?: string[];
   /** The statements to add, for things that are not a component with settings. */
@@ -76,7 +75,7 @@ export function insertComponent(source: string, line: number, item: Insertion): 
   const props = item.example === "{}" ? `{ ${spot} }` : item.example.replace(/\s*\}$/, `, ${spot} }`);
   const added = item.lines
     ? fill(item.lines, id, stage, item.at ?? [160, 160]).map((l) => `  ${l}`)
-    : [`  const ${id} = ${stage}.add(${item.name}(${props}));`, `  yield* ${id}.enter();`, ...(item.then ? [`  yield* ${id}.${item.then}();`] : [])];
+    : [`  const ${id} = ${stage}.add(${item.name}(${props}));`, `  yield* ${id}.enter();`];
   lines.splice(at, 0, ...added);
   let cursor = at + added.length;
 

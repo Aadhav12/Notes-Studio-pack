@@ -1,13 +1,14 @@
+import { focusOn } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
 import { group, hatch, line, rect } from "@notes/engine/studio.ts";
-import { component, label, need, scale, type Common, type Component } from "../component.ts";
+import { component, label, need, scale, type Common } from "../component.ts";
 
 export interface SplitBarProps extends Common {
   parts: { label: string; value: number }[];
   width?: number;
 }
 
-export function splitBar(props: SplitBarProps): Component<{ outline: NodeHandle; segments: NodeHandle[] }> {
+export function splitBar(props: SplitBarProps) {
   need(props.parts, "splitBar()");
   const total = props.parts.reduce((sum, d) => sum + d.value, 0);
   if (props.parts.some((d) => !Number.isFinite(d.value) || d.value < 0) || !(total > 0)) throw new Error("splitBar() needs values of 0 or more that add up to something");
@@ -25,5 +26,6 @@ export function splitBar(props: SplitBarProps): Component<{ outline: NodeHandle;
     return group(parts, { name: d.label });
   });
   const outline = rect(4 * u, 6 * u, width - 8 * u, 38 * u);
-  return component("split bar", props, [...segments, outline], { outline, segments });
+  const node = component("split bar", props, [...segments, outline], { outline, segments });
+  return Object.assign(node, { focus: focusOn(segments, "part") });
 }

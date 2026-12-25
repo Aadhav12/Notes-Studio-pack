@@ -1,6 +1,7 @@
+import { focusOn, item, pop } from "../actions.ts";
 import type { NodeHandle } from "@notes/engine/build.ts";
-import { group, line } from "@notes/engine/studio.ts";
-import { component, dot, label, need, scale, type Common, type Component } from "../component.ts";
+import { group, line, stagger } from "@notes/engine/studio.ts";
+import { component, dot, label, need, scale, type Common } from "../component.ts";
 
 export interface DotStackProps extends Common {
   /** Values are whole numbers of dots. */
@@ -8,7 +9,7 @@ export interface DotStackProps extends Common {
   axis?: string;
 }
 
-export function dotStack(props: DotStackProps): Component<{ stacks: NodeHandle[]; base: NodeHandle }> {
+export function dotStack(props: DotStackProps) {
   need(props.data, "dotStack()");
   if (props.data.some((d) => !Number.isInteger(d.value) || d.value < 0 || d.value > 40)) throw new Error("dotStack() values are whole numbers from 0 to 40");
   const { size, u } = scale(props);
@@ -22,5 +23,13 @@ export function dotStack(props: DotStackProps): Component<{ stacks: NodeHandle[]
   });
   const base = line([8 * u, b], [width - 8 * u, b], { color: "ink" });
   const axis = props.axis ? [label(props.axis, width / 2, b + 52 * u, "middle", { size: size * 0.9, color: "ink" })] : [];
-  return component("dot stack", props, [base, ...stacks, ...axis], { stacks, base });
+  const node = component("dot stack", props, [base, ...stacks, ...axis], { stacks, base });
+  return Object.assign(node, {
+    /** Bounces a stack's dots, one after another. */
+    count: (index: number, seconds = 0.35) => {
+      const dots = stacks[item(index, stacks.length, "stack")]!.children.slice(1, -1);
+      return stagger(0.15, ...dots.map((d) => pop(d, seconds)));
+    },
+    focus: focusOn(stacks, "stack"),
+  });
 }
