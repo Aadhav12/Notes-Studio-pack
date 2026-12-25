@@ -36,6 +36,17 @@ function polygons(path: string): Stroke[] {
   return out.filter((l) => l.length > 2);
 }
 
+/** How wide `char` is, in ems. */
+export function advance(char: string, wanted: MathFontName): number {
+  for (const name of [wanted, "Main-Regular"] as const) {
+    const font = fonts.get(name);
+    if (!font) throw new Error("The maths fonts are not loaded");
+    const run = font.shape(char);
+    if (run.glyphs[0]?.id) return run.advance / font.unitsPerEm;
+  }
+  return 0.5;
+}
+
 /** The outline of `char` in the first of these fonts that has it, in ems with y up. */
 export function glyph(char: string, wanted: MathFontName): Stroke[] | null {
   for (const name of [wanted, "Main-Regular", "AMS-Regular", "Size1-Regular"] as const) {

@@ -297,14 +297,19 @@ export interface TextOptions extends NodeOptions {
   lineHeight?: number;
 }
 
-/** Maths set in a line of text: outlines for each symbol, with x from its start and y from the baseline, downwards. */
-export type InlineMath = (tex: string, size: number) => { width: number; symbols: Point[][][] };
+/**
+ * Maths set in a line of text, with `em` scene units to the LaTeX em: outlines for each symbol, with x from
+ * its start and y from the baseline, downwards.
+ */
+export type InlineMath = (tex: string, em: number) => { width: number; symbols: Point[][][] };
 let inlineMath: InlineMath | null = null;
 /** The builders provide this, since they are what can typeset LaTeX. */
 export function setInlineMath(next: InlineMath): void {
   inlineMath = next;
 }
 
+/** The LaTeX em for text of size 1, chosen so that its letters stand as tall as the handwriting's. */
+const MATH_EM: Record<FontFamily, number> = { hand: 0.8, caps: 1.08 };
 const SCRIPT_SIZE = 0.67;
 const SCRIPT_SHIFT = { sub: 0.18, sup: -0.38 };
 
@@ -341,7 +346,7 @@ export function textNode(value: string, options: TextOptions, defaults: { size: 
       const tex = shown[start] === MATH ? styles[start]!.math : undefined;
       if (tex !== undefined) {
         if (!inlineMath) throw new Error("Maths in text cannot be set here");
-        const set = inlineMath(tex, script ? small : size);
+        const set = inlineMath(tex, (script ? small : size) * MATH_EM[family]);
         glyphs.push({ id: 0, x: width, y: script ? SCRIPT_SHIFT[script] * size : 0, advance: set.width, char: start, math: set.symbols, ...(styles[start]!.ink && { ink: true }) });
         width += set.width;
         start++;

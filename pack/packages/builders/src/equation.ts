@@ -59,8 +59,7 @@ function symbols(tex: string, size: number): Drawn[] {
 }
 
 // $...$ inside text() is set the same way as eq(), on the text's baseline.
-setInlineMath((tex, size) => {
-  const unit = size * 1.2;
+setInlineMath((tex, unit) => {
   const { items, width } = layoutTex(tex, true);
   return { width: width * unit, symbols: items.map((i) => draw(i, unit).lines) };
 });
